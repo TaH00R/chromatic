@@ -1,0 +1,45 @@
+{
+    "name": "chromatic",
+    "displayName": "CHROMATIC",
+    "description": "Language-inspired themes designed for comfortable coding.",
+    "version": "0.0.1",
+    "publisher": "chromatic-local",
+    "engines": {
+        "vscode": "^1.85.0"
+    },
+    "categories": [
+        "Themes"
+    ],
+    "scripts": {
+        "generate": "tsx src/generator.ts",
+        "typecheck": "tsc --noEmit"
+    },
+    "contributes": {
+        "themes": [
+            {
+                "label": "CHROMATIC Oxide Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/oxide-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Oxide Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/oxide-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Oxide Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/oxide-deep-color-theme.json"
+            }
+        ]
+    },
+  "dependencies": {
+    "culori": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/culori": "^4.0.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
