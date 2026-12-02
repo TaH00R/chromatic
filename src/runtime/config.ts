@@ -21,7 +21,7 @@ export function getConfiguration(): ChromaticConfiguration {
 
     const switchDelay = config.get<number>(
         "switchDelay",
-        80
+        40
     );
 
     return {
@@ -34,7 +34,7 @@ export function getConfiguration(): ChromaticConfiguration {
 
         switchDelay: Math.max(
             0,
-            Math.min(2000, Number.isFinite(switchDelay) ? switchDelay : 80)
+            Math.min(2000, Number.isFinite(switchDelay) ? switchDelay : 40)
         ),
 
         enabledLanguages: config.get<string[]>(

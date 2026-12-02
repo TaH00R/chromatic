@@ -8,6 +8,7 @@ import { rememberManualVariant } from "./runtime/preferences";
 export function activate(
     context: vscode.ExtensionContext
 ): void {
+    const startedAt = performance.now();
     const controller = new ThemeController();
     const statusBar = new ChromaticStatusBar();
 
@@ -23,6 +24,13 @@ export function activate(
             controller.schedule();
             statusBar.update();
         }),
+
+        vscode.window.onDidChangeWindowState(state => {
+    if (state.focused) {
+        controller.schedule(true);
+        statusBar.update();
+    }
+}),
 
         vscode.workspace.onDidOpenTextDocument(document => {
             if (
@@ -57,7 +65,11 @@ export function activate(
     statusBar.update();
     controller.schedule(true);
 
-    console.log("CHROMATIC activated");
+    console.log(
+    `CHROMATIC activated in ${
+        (performance.now() - startedAt).toFixed(2)
+    }ms`
+);
 }
 
 export function deactivate(): void {}

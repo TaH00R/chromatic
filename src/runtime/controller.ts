@@ -1,3 +1,4 @@
+
 import * as vscode from "vscode";
 
 import { getConfiguration } from "./config";
@@ -5,20 +6,18 @@ import { resolveTheme } from "./resolver";
 
 export class ThemeController implements vscode.Disposable {
     private timer: ReturnType<typeof setTimeout> | undefined;
-
     private running: Promise<void> | undefined;
 
     private requested = false;
     private disposed = false;
-
     private applyingTheme = false;
-
-public get isApplyingTheme(): boolean {
-    return this.applyingTheme;
-}
 
     private readonly output =
         vscode.window.createOutputChannel("CHROMATIC");
+
+    public get isApplyingTheme(): boolean {
+        return this.applyingTheme;
+    }
 
     public schedule(immediate = false): void {
         if (this.disposed) {
@@ -29,7 +28,7 @@ public get isApplyingTheme(): boolean {
 
         const config = getConfiguration();
 
-        if (!config.enabled) {
+        if (!config.enabled || !vscode.window.state.focused) {
             this.requested = false;
             return;
         }
@@ -72,9 +71,11 @@ public get isApplyingTheme(): boolean {
             try {
                 await this.applyCurrentTheme();
             } catch (error) {
-                this.output.appendLine(
-                    `Theme switching failed: ${String(error)}`
-                );
+                if (!this.disposed) {
+                    this.output.appendLine(
+                        `Theme switching failed: ${String(error)}`
+                    );
+                }
             }
         }
     }
@@ -82,7 +83,11 @@ public get isApplyingTheme(): boolean {
     private async applyCurrentTheme(): Promise<void> {
         const config = getConfiguration();
 
-        if (!config.enabled || this.disposed) {
+        if (
+            !config.enabled ||
+            this.disposed ||
+            !vscode.window.state.focused
+        ) {
             return;
         }
 
@@ -121,21 +126,23 @@ public get isApplyingTheme(): boolean {
 
         this.applyingTheme = true;
 
-try {
-    await workbench.update(
-        "colorTheme",
-        theme.label,
-        target
-    );
-} finally {
-    this.applyingTheme = false;
-}
+        try {
+            await workbench.update(
+                "colorTheme",
+                theme.label,
+                target
+            );
+        } finally {
+            this.applyingTheme = false;
+        }
 
-        const elapsed = performance.now() - start;
+        if (!this.disposed) {
+            const elapsed = performance.now() - start;
 
-        this.output.appendLine(
-            `${language} -> ${theme.label} (${elapsed.toFixed(1)}ms)`
-        );
+            this.output.appendLine(
+                `${language} -> ${theme.label} (${elapsed.toFixed(1)}ms)`
+            );
+        }
     }
 
     private cancelTimer(): void {
@@ -146,6 +153,10 @@ try {
     }
 
     public dispose(): void {
+        if (this.disposed) {
+            return;
+        }
+
         this.disposed = true;
         this.requested = false;
 

@@ -1,11 +1,12 @@
+
 {
     "compilerOptions": {
         "target": "ES2022",
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "lib": ["ES2022"],
-        "types": ["node", "vscode"],
-        "rootDir": "./src",
+        "types": ["node", "vscode", "mocha"],
+        "rootDir": ".",
         "outDir": "./dist",
         "strict": true,
         "esModuleInterop": true,
@@ -13,13 +14,19 @@
         "forceConsistentCasingInFileNames": true,
         "resolveJsonModule": true,
         "verbatimModuleSyntax": true,
+        "isolatedModules": true,
         "noEmit": true
     },
-    "include": ["src/**/*.ts"],
+    "include": [
+        "src/**/*.ts",
+        "tests/**/*.ts",
+        "benchmarks/**/*.ts"
+    ],
     "exclude": [
         "node_modules",
         "dist",
         "themes",
-        "samples"
+        "samples",
+        ".vscode-test"
     ]
 }

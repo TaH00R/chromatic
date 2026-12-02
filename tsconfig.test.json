@@ -1,0 +1,25 @@
+
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": ".",
+        "types": [
+            "node",
+            "vscode",
+            "mocha"
+        ],
+        "noEmit": true
+    },
+    "include": [
+        "src/**/*.ts",
+        "tests/**/*.ts",
+        "benchmarks/**/*.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist",
+        "themes",
+        "samples",
+        ".vscode-test"
+    ]
+}

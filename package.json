@@ -19,10 +19,18 @@
     ],
     "scripts": {
         "generate": "tsx src/generator.ts",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc --noEmit -p tsconfig.json",
+        "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
         "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
         "watch": "npm run build -- --watch",
-        "vscode:prepublish": "npm run generate && npm run build"
+        "vscode:prepublish": "npm run generate && npm run build",
+        "test": "tsx --test tests/colors.test.ts tests/contrast.test.ts tests/variants.test.ts tests/palettes.test.ts tests/resolver.test.ts",
+        "test:watch": "npm run test -- --watch",
+        "benchmark": "tsx benchmarks/engine.bench.ts",
+        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --outdir=dist/test",
+        "test:integration": "npm run build && npm run build:test && tsx tests/integration/run.ts",
+        "check": "npm run typecheck && npm run typecheck:test && npm test && npm run generate && npm run build",
+        "check:full": "npm run check && npm run test:integration"
     },
     "contributes": {
         "themes": [
@@ -260,7 +268,7 @@
                 },
                 "chromatic.switchDelay": {
                     "type": "integer",
-                    "default": 80,
+                    "default": 40,
                     "minimum": 0,
                     "maximum": 2000,
                     "scope": "application",
@@ -332,9 +340,12 @@
     },
     "devDependencies": {
         "@types/culori": "^4.0.1",
+        "@types/mocha": "^10.0.10",
         "@types/node": "^26.6.11",
         "@types/vscode": "^1.85.0",
+        "@vscode/test-electron": "^3.1.0",
         "esbuild": "^0.28.2",
+        "mocha": "^12.0.3",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2"
     }

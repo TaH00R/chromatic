@@ -8,9 +8,12 @@ import { resolveFamily, isLanguageEnabled } from "./resolver";
 export async function rememberManualVariant(): Promise<void> {
     const config = getConfiguration();
 
-    if (!config.enabled) {
-        return;
-    }
+    if (
+    !config.enabled ||
+    !vscode.window.state.focused
+) {
+    return;
+}
 
     const editor = vscode.window.activeTextEditor;
 
