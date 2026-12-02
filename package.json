@@ -4,15 +4,25 @@
     "description": "Language-inspired themes designed for comfortable coding.",
     "version": "0.0.1",
     "publisher": "chromatic-local",
+    "main": "./dist/extension.js",
     "engines": {
         "vscode": "^1.85.0"
     },
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "extensionKind": [
+        "ui"
+    ],
     "categories": [
         "Themes"
     ],
     "scripts": {
         "generate": "tsx src/generator.ts",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
+        "watch": "npm run build -- --watch",
+        "vscode:prepublish": "npm run generate && npm run build"
     },
     "contributes": {
         "themes": [
@@ -181,7 +191,141 @@
                 "uiTheme": "vs-dark",
                 "path": "./themes/wisteria-deep-color-theme.json"
             }
-        ]
+        ],
+        "commands": [
+            {
+                "command": "chromatic.toggle",
+                "title": "CHROMATIC: Toggle Automatic Switching"
+            },
+            {
+                "command": "chromatic.selectVariant",
+                "title": "CHROMATIC: Select Language Variant"
+            },
+            {
+                "command": "chromatic.resetVariant",
+                "title": "CHROMATIC: Reset Language Variant"
+            },
+            {
+                "command": "chromatic.manageLanguages",
+                "title": "CHROMATIC: Manage Languages"
+            },
+            {
+                "command": "chromatic.setDefaultVariant",
+                "title": "CHROMATIC: Set Default Variant"
+            }
+        ],
+        "configuration": {
+            "title": "CHROMATIC",
+            "properties": {
+                "chromatic.enabledLanguages": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "uniqueItems": true,
+                    "default": [
+                        "go",
+                        "rust",
+                        "c",
+                        "cpp",
+                        "javascript",
+                        "javascriptreact",
+                        "typescript",
+                        "typescriptreact",
+                        "dart",
+                        "java",
+                        "python",
+                        "html",
+                        "css"
+                    ],
+                    "scope": "application",
+                    "description": "Languages that trigger automatic theme switching."
+                },
+                "chromatic.enabled": {
+                    "type": "boolean",
+                    "default": false,
+                    "scope": "application",
+                    "description": "Automatically switch themes based on the active editor language."
+                },
+                "chromatic.defaultVariant": {
+                    "type": "string",
+                    "enum": [
+                        "Mist",
+                        "Dusk",
+                        "Deep"
+                    ],
+                    "default": "Dusk",
+                    "scope": "application",
+                    "description": "Default theme variation."
+                },
+                "chromatic.switchDelay": {
+                    "type": "integer",
+                    "default": 80,
+                    "minimum": 0,
+                    "maximum": 2000,
+                    "scope": "application",
+                    "description": "Theme switching debounce delay in milliseconds."
+                },
+                "chromatic.languageThemes": {
+                    "type": "object",
+                    "default": {},
+                    "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                            "Glacier",
+                            "Oxide",
+                            "Graphite",
+                            "Amethyst",
+                            "Solstice",
+                            "Sapphire",
+                            "Cirrus",
+                            "Ember",
+                            "Canopy",
+                            "Terracotta",
+                            "Wisteria"
+                        ]
+                    },
+                    "scope": "application",
+                    "description": "Custom language-to-theme mappings."
+                },
+                "chromatic.languageVariants": {
+                    "type": "object",
+                    "default": {},
+                    "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                            "Mist",
+                            "Dusk",
+                            "Deep"
+                        ]
+                    },
+                    "scope": "application",
+                    "description": "Preferred theme variant for individual languages."
+                },
+                "chromatic.ignoreLanguages": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [
+                        "json",
+                        "jsonc",
+                        "markdown",
+                        "plaintext",
+                        "yaml",
+                        "toml"
+                    ],
+                    "scope": "application",
+                    "description": "Languages that should not trigger theme changes."
+                },
+                "chromatic.showStatusBar": {
+                    "type": "boolean",
+                    "default": true,
+                    "scope": "application",
+                    "description": "Show the CHROMATIC status bar indicator."
+                }
+            }
+        }
     },
     "dependencies": {
         "culori": "^4.0.2"
@@ -189,6 +333,8 @@
     "devDependencies": {
         "@types/culori": "^4.0.1",
         "@types/node": "^26.6.11",
+        "@types/vscode": "^1.85.0",
+        "esbuild": "^0.28.2",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2"
     }
