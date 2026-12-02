@@ -37,7 +37,10 @@
         "test:integration": "npm run build && npm run build:test && tsx tests/integration/run.ts",
         "check": "npm run typecheck && npm run typecheck:test && npm test && npm run generate && npm run build",
         "check:full": "npm run check && npm run test:integration",
-        "benchmark:applicator": "tsx benchmarks/applicator.bench.ts"
+        "benchmark:applicator": "tsx benchmarks/applicator.bench.ts",
+        "benchmark:studio": "tsx benchmarks/studio.bench.ts",
+        "benchmark:assignments": "tsx benchmarks/assignments.bench.ts",
+        "benchmark:editor": "tsx benchmarks/editor.bench.ts"
     },
     "contributes": {
         "themes": [
@@ -252,11 +255,70 @@
             {
                 "command": "chromatic.manageCustomThemes",
                 "title": "CHROMATIC: Manage Custom Themes"
+            },
+            {
+                "command": "chromatic.openStudio",
+                "title": "CHROMATIC: Open Studio",
+                "icon": "$(paintcan)"
+            },
+            {
+                "command": "chromatic.assignCustomTheme",
+                "title": "CHROMATIC: Assign Custom Theme"
+            },
+            {
+                "command": "chromatic.manageAssignments",
+                "title": "CHROMATIC: Manage Language Assignments"
+            },
+            {
+                "command": "chromatic.openAdvancedEditor",
+                "title": "CHROMATIC: Open Advanced Editor"
+            },
+            {
+                "command": "chromatic.createAdvancedTheme",
+                "title": "CHROMATIC: Create Advanced Theme"
+            },
+            {
+                "command": "chromatic.editSavedTheme",
+                "title": "CHROMATIC: Edit Saved Theme"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "chromatic.openStudio",
+                "key": "ctrl+alt+shift+t",
+                "mac": "cmd+alt+shift+t"
             }
         ],
         "configuration": {
             "title": "CHROMATIC",
             "properties": {
+                "chromatic.customAssignments": {
+                    "type": "object",
+                    "default": {},
+                    "scope": "application",
+                    "description": "Assign saved custom themes and optional variants to individual programming languages.",
+                    "additionalProperties": {
+                        "type": "object",
+                        "required": [
+                            "themeId"
+                        ],
+                        "properties": {
+                            "themeId": {
+                                "type": "string",
+                                "pattern": "^custom-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            },
+                            "variant": {
+                                "type": "string",
+                                "enum": [
+                                    "Mist",
+                                    "Dusk",
+                                    "Deep"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false
+                    }
+                },
                 "chromatic.enabledLanguages": {
                     "type": "array",
                     "items": {

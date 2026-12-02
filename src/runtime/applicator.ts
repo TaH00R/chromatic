@@ -1,14 +1,18 @@
-
 import { isDeepStrictEqual } from "node:util";
 
 import type { Variant } from "../types";
-import type { SavedTheme } from "../custom/types";
+
+import type {
+    SavedTheme
+} from "../custom/types";
 
 import {
-    compileVariant,
-    createRuntimeCustomizations,
     CUSTOM_THEME_LABEL
 } from "../core/theme-compiler";
+
+import {
+    CompilationCache
+} from "./compilation-cache";
 
 import type {
     SettingsBackend,
@@ -40,7 +44,8 @@ import type {
     ScopeBackup
 } from "./application-types";
 
-const THEME_KEY = "workbench.colorTheme";
+const THEME_KEY =
+    "workbench.colorTheme";
 
 const THEME_SCOPE =
     `[${CUSTOM_THEME_LABEL}]`;
@@ -51,12 +56,19 @@ export class ThemeApplicator {
 
     private current: AppliedTheme | undefined;
 
-    private session: ApplicationSession | undefined;
+    private session:
+        ApplicationSession | undefined;
 
     private lastApplied =
         new Map<string, unknown>();
 
+    private readonly compilationCache =
+        new CompilationCache(64);
+
     private applying = false;
+
+    private readonly listeners =
+        new Set<() => void>();
 
     public constructor(
         private readonly backend: SettingsBackend
@@ -69,6 +81,31 @@ export class ThemeApplicator {
     public get activeTheme():
         AppliedTheme | undefined {
         return structuredClone(this.current);
+    }
+
+    public onDidChange(
+        listener: () => void
+    ): { dispose(): void } {
+        this.listeners.add(listener);
+
+        return {
+            dispose: () => {
+                this.listeners.delete(listener);
+            }
+        };
+    }
+
+    private emitChange(): void {
+        for (const listener of this.listeners) {
+            try {
+                listener();
+            } catch (error) {
+                console.error(
+                    "CHROMATIC application listener:",
+                    error
+                );
+            }
+        }
     }
 
     private enqueue<T>(
@@ -90,10 +127,8 @@ export class ThemeApplicator {
     ): ApplicationSession {
         const backups: ScopeBackup[] =
             customizationKeys.map(key => {
-                const existing = this.backend.read(
-                    key,
-                    scope
-                );
+                const existing =
+                    this.backend.read(key, scope);
 
                 if (
                     existing !== undefined &&
@@ -210,10 +245,8 @@ export class ThemeApplicator {
         }
 
         for (const key of customizationKeys) {
-            const existing = this.backend.read(
-                key,
-                scope
-            );
+            const existing =
+                this.backend.read(key, scope);
 
             if (!isSettingsObject(existing)) {
                 return false;
@@ -258,23 +291,19 @@ export class ThemeApplicator {
 
             this.ensureCompatibleScope(scope);
 
-            const compiled =
-                compileVariant(
-                    input.palette,
+            const customizations =
+                this.compilationCache.get(
+                    input,
                     variant
                 );
 
-            const customizations =
-                createRuntimeCustomizations(
-                    compiled.theme
+            const values =
+                new Map<string, unknown>(
+                    customizationKeys.map(key => [
+                        key,
+                        customizations[key][THEME_SCOPE]
+                    ])
                 );
-
-            const values = new Map<string, unknown>(
-                customizationKeys.map(key => [
-                    key,
-                    customizations[key][THEME_SCOPE]
-                ])
-            );
 
             if (
                 this.isCurrent(
@@ -285,9 +314,8 @@ export class ThemeApplicator {
                 )
             ) {
                 return {
-                    theme: structuredClone(
-                        this.current!
-                    ),
+                    theme:
+                        structuredClone(this.current!),
                     writes: 0,
                     skipped: 4,
                     duration:
@@ -304,10 +332,7 @@ export class ThemeApplicator {
                     key,
                     scope,
                     value: mergeThemeScope(
-                        this.backend.read(
-                            key,
-                            scope
-                        ),
+                        this.backend.read(key, scope),
                         THEME_SCOPE,
                         values.get(key)
                     )
@@ -329,7 +354,6 @@ export class ThemeApplicator {
                     );
 
                 this.session = session;
-
                 this.lastApplied = values;
 
                 this.current = {
@@ -340,10 +364,11 @@ export class ThemeApplicator {
                     scope
                 };
 
+                this.emitChange();
+
                 return {
-                    theme: structuredClone(
-                        this.current
-                    ),
+                    theme:
+                        structuredClone(this.current),
                     writes: result.writes,
                     skipped: result.skipped,
                     duration:
@@ -363,7 +388,8 @@ export class ThemeApplicator {
 
             const session = this.session;
 
-            const mutations: SettingsMutation[] = [];
+            const mutations:
+                SettingsMutation[] = [];
 
             if (
                 this.backend.read<string>(
@@ -380,10 +406,11 @@ export class ThemeApplicator {
             }
 
             for (const backup of session.backups) {
-                const existing = this.backend.read(
-                    backup.key,
-                    session.scope
-                );
+                const existing =
+                    this.backend.read(
+                        backup.key,
+                        session.scope
+                    );
 
                 if (!isSettingsObject(existing)) {
                     continue;
@@ -429,6 +456,8 @@ export class ThemeApplicator {
                 this.current = undefined;
                 this.session = undefined;
                 this.lastApplied.clear();
+
+                this.emitChange();
 
                 return true;
             } finally {

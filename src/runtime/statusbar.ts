@@ -2,16 +2,32 @@ import * as vscode from "vscode";
 
 import { getConfiguration } from "./config";
 import { resolveTheme } from "./resolver";
+import { getAssignment } from "./assignments";
 
-export class ChromaticStatusBar implements vscode.Disposable {
-    private readonly item: vscode.StatusBarItem;
+import {
+    readCustomAssignments
+} from "./assignment-config";
 
-    constructor() {
-        this.item = vscode.window.createStatusBarItem(
+import {
+    CUSTOM_THEME_LABEL
+} from "../core/theme-compiler";
+
+import type {
+    ThemeApplicator
+} from "./applicator";
+
+export class ChromaticStatusBar
+    implements vscode.Disposable {
+
+    private readonly item =
+        vscode.window.createStatusBarItem(
             vscode.StatusBarAlignment.Right,
             100
         );
-    }
+
+    public constructor(
+        private readonly applicator?: ThemeApplicator
+    ) {}
 
     public update(): void {
         const config = getConfiguration();
@@ -21,45 +37,97 @@ export class ChromaticStatusBar implements vscode.Disposable {
             return;
         }
 
-        if (!config.enabled) {
-            this.item.text = "$(palette) CHROMATIC: Off";
-            this.item.tooltip = "Enable automatic switching";
-            this.item.command = "chromatic.toggle";
+        const current =
+            vscode.workspace
+                .getConfiguration("workbench")
+                .get<string>("colorTheme");
+
+        const active =
+            this.applicator?.activeTheme;
+
+        const language =
+            vscode.window.activeTextEditor
+                ?.document.languageId;
+
+        if (
+            current === CUSTOM_THEME_LABEL &&
+            active
+        ) {
+            this.item.text =
+                `$(palette) ${active.name} ${active.variant}`;
+
+            this.item.command =
+                "chromatic.selectCustomVariant";
+
+            this.item.tooltip =
+                config.enabled
+                    ? "CHROMATIC · Automatic custom theme. Click to change language variant."
+                    : "CHROMATIC · Pinned custom theme. Click to change variant.";
 
             this.item.show();
             return;
         }
 
-        const language =
-            vscode.window.activeTextEditor?.document.languageId;
+        if (!config.enabled) {
+            this.item.text =
+                "$(palette) CHROMATIC: Off";
+
+            this.item.command =
+                "chromatic.toggle";
+
+            this.item.tooltip =
+                "Enable automatic theme switching";
+
+            this.item.show();
+            return;
+        }
+
+        const assignment = language
+            ? getAssignment(
+                readCustomAssignments(),
+                language
+            )
+            : undefined;
 
         const resolved = language
             ? resolveTheme(language, config)
             : undefined;
 
-        if (!resolved) {
-            this.item.text = "$(palette) CHROMATIC: Paused";
+        if (
+            !resolved &&
+            !(
+                assignment &&
+                language &&
+                config.enabledLanguages.includes(language) &&
+                !config.ignoreLanguages.includes(language)
+            )
+        ) {
+            this.item.text =
+                "$(palette) CHROMATIC: Paused";
+
+            this.item.command =
+                "chromatic.manageLanguages";
+
             this.item.tooltip =
-                "Automatic switching is inactive for this file";
-            this.item.command = "chromatic.manageLanguages";
+                "Current language is excluded or unsupported";
 
             this.item.show();
             return;
         }
 
-        const theme = vscode.workspace
-            .getConfiguration("workbench")
-            .get<string>("colorTheme", "");
+        const name =
+            current?.replace(/^CHROMATIC\s+/, "") ??
+            "CHROMATIC";
 
-        const name = theme.startsWith("CHROMATIC ")
-            ? theme.slice("CHROMATIC ".length)
-            : "CHROMATIC";
+        this.item.text =
+            `$(palette) ${name}`;
 
-        this.item.text = `$(palette) ${name}`;
+        this.item.command = assignment
+            ? "chromatic.manageAssignments"
+            : "chromatic.selectVariant";
+
         this.item.tooltip =
-            `Language: ${language}\nClick to change variant`;
-
-        this.item.command = "chromatic.selectVariant";
+            "CHROMATIC · Automatic theme switching";
 
         this.item.show();
     }

@@ -1,4 +1,3 @@
-
 import * as vscode from "vscode";
 
 import type {
@@ -23,9 +22,15 @@ import type {
     ThemeController
 } from "./controller";
 
+import { isHexColor } from "../custom/validator";
+
 import {
-    isHexColor
-} from "../custom/validator";
+    readCustomAssignments,
+    setCustomAssignment
+} from "./assignment-config";
+
+import { getAssignment } from "./assignments";
+import { getConfiguration } from "./config";
 
 const harmonies: Harmony[] = [
     "analogous",
@@ -46,6 +51,14 @@ interface ThemeItem extends vscode.QuickPickItem {
     theme: SavedTheme;
 }
 
+interface HarmonyItem extends vscode.QuickPickItem {
+    harmony: Harmony;
+}
+
+interface VariantItem extends vscode.QuickPickItem {
+    variant: Variant;
+}
+
 async function chooseTheme(
     library: ThemeLibrary
 ): Promise<SavedTheme | undefined> {
@@ -63,9 +76,9 @@ async function chooseTheme(
         themes.map(theme => ({
             label: theme.palette.name,
             description: theme.preferredVariant,
-            detail:
-                theme.palette.languages.join(", ") ||
-                "Unassigned",
+            detail: theme.generation
+                ? `Seed: ${theme.generation.seed}`
+                : "Custom palette",
             theme
         }));
 
@@ -83,28 +96,49 @@ async function chooseTheme(
     return selection?.theme;
 }
 
-async function chooseVariant(
-    current: Variant
-): Promise<Variant | undefined> {
-    const items = variants.map(variant => ({
-        label: variant,
-        description:
-            variant === current
-                ? "Current"
-                : "",
-        variant
-    }));
+async function chooseHarmony():
+    Promise<Harmony | undefined> {
+    const items: HarmonyItem[] =
+        harmonies.map(harmony => ({
+            label: harmony,
+            harmony
+        }));
 
-    const selected =
+    const selection =
         await vscode.window.showQuickPick(
             items,
             {
                 placeHolder:
-                    "Select a theme variant"
+                    "Select colour harmony"
             }
         );
 
-    return selected?.variant;
+    return selection?.harmony;
+}
+
+async function chooseVariant(
+    current: Variant
+): Promise<Variant | undefined> {
+    const items: VariantItem[] =
+        variants.map(variant => ({
+            label: variant,
+            description:
+                variant === current
+                    ? "Current"
+                    : "",
+            variant
+        }));
+
+    const selection =
+        await vscode.window.showQuickPick(
+            items,
+            {
+                placeHolder:
+                    "Select theme variant"
+            }
+        );
+
+    return selection?.variant;
 }
 
 async function readPercentage(
@@ -115,7 +149,8 @@ async function readPercentage(
         await vscode.window.showInputBox({
             title,
             value: String(defaultValue),
-            prompt: "Enter a value between 0 and 100",
+            prompt:
+                "Enter a value between 0 and 100",
             validateInput: input => {
                 const number = Number(input);
 
@@ -130,40 +165,205 @@ async function readPercentage(
             }
         });
 
-    if (value === undefined) {
-        return undefined;
-    }
-
-    return Number(value) / 100;
+    return value === undefined
+        ? undefined
+        : Number(value) / 100;
 }
 
-async function pauseAutomaticSwitching(
+let transitionQueue: Promise<void> =
+    Promise.resolve();
+
+function enqueueTransition<T>(
+    operation: () => Promise<T>
+): Promise<T> {
+    const result =
+        transitionQueue.then(operation);
+
+    transitionQueue = result.then(
+        () => undefined,
+        () => undefined
+    );
+
+    return result;
+}
+
+export async function pauseAutomaticSwitching(
     controller: ThemeController
 ): Promise<void> {
-    const config =
-        vscode.workspace.getConfiguration(
-            "chromatic"
-        );
+    const wasSuspended =
+        controller.isSuspended;
 
-    if (config.get<boolean>("enabled")) {
-        await config.update(
-            "enabled",
-            false,
-            vscode.ConfigurationTarget.Global
-        );
+    await controller.suspend();
+
+    try {
+        const config =
+            vscode.workspace.getConfiguration(
+                "chromatic"
+            );
+
+        if (config.get<boolean>("enabled")) {
+            await config.update(
+                "enabled",
+                false,
+                vscode.ConfigurationTarget.Global
+            );
+        }
+
+        if (getConfiguration().enabled) {
+            throw new Error(
+                "Unable to pause automatic switching"
+            );
+        }
+    } catch (error) {
+        if (!wasSuspended) {
+            controller.resume();
+        }
+
+        throw error;
     }
+}
 
-    await controller.apply();
+export function applyCustomTheme(
+    controller: ThemeController,
+    applicator: ThemeApplicator,
+    theme: SavedTheme,
+    variant: Variant = theme.preferredVariant
+) {
+    return enqueueTransition(async () => {
+        const config =
+            vscode.workspace.getConfiguration(
+                "chromatic"
+            );
 
-    if (
-        vscode.workspace
-            .getConfiguration("chromatic")
-            .get<boolean>("enabled")
-    ) {
-        throw new Error(
-            "Unable to pause automatic switching"
-        );
-    }
+        const previousEnabled =
+            config.inspect<boolean>("enabled")
+                ?.globalValue;
+
+        const wasEnabled =
+            config.get<boolean>("enabled", false);
+
+        const wasSuspended =
+            controller.isSuspended;
+
+        try {
+            await pauseAutomaticSwitching(
+                controller
+            );
+
+            return await applicator.apply(
+                theme,
+                variant
+            );
+        } catch (error) {
+            if (wasEnabled) {
+                try {
+                    await vscode.workspace
+                        .getConfiguration("chromatic")
+                        .update(
+                            "enabled",
+                            previousEnabled,
+                            vscode.ConfigurationTarget.Global
+                        );
+                } catch (restoreError) {
+                    console.error(
+                        "CHROMATIC: Unable to restore automatic switching preference",
+                        restoreError
+                    );
+                }
+            }
+
+            if (
+                !wasSuspended ||
+                wasEnabled
+            ) {
+                controller.resume();
+            }
+
+            throw error;
+        }
+    });
+}
+
+export function restoreCustomTheme(
+    controller: ThemeController,
+    applicator: ThemeApplicator
+): Promise<boolean> {
+    return enqueueTransition(async () => {
+        if (!applicator.activeTheme) {
+            return false;
+        }
+
+        await pauseAutomaticSwitching(controller);
+
+        const restored =
+            await applicator.restore();
+
+        controller.resume();
+
+        return restored;
+    });
+}
+
+export function resumeAutomaticMode(
+    controller: ThemeController,
+    applicator: ThemeApplicator
+): Promise<void> {
+    return enqueueTransition(async () => {
+        if (!getConfiguration().enabled) {
+            return;
+        }
+
+        if (controller.isSuspended) {
+            await controller.suspend();
+
+            if (applicator.activeTheme) {
+                await applicator.restore();
+            }
+        }
+
+        if (getConfiguration().enabled) {
+            controller.resume();
+        }
+    });
+}
+
+export function deleteCustomTheme(
+    controller: ThemeController,
+    applicator: ThemeApplicator,
+    library: ThemeLibrary,
+    id: string
+): Promise<boolean> {
+    return enqueueTransition(async () => {
+        const wasSuspended =
+            controller.isSuspended;
+
+        await controller.suspend();
+
+        const wasActive =
+            applicator.activeTheme?.id === id;
+
+        let removed = false;
+        let restored = false;
+
+        try {
+            if (wasActive) {
+                await applicator.restore();
+                restored = true;
+            }
+
+            removed =
+                await library.remove(id);
+
+            return removed;
+        } finally {
+            if (
+                !wasSuspended ||
+                (wasActive && restored)
+            ) {
+                controller.resume();
+            }
+        }
+    });
 }
 
 export function registerCustomCommands(
@@ -197,12 +397,14 @@ export function registerCustomCommands(
         async () => {
             const name =
                 await vscode.window.showInputBox({
-                    title: "Create a custom theme",
+                    title:
+                        "Create a custom theme",
                     prompt: "Theme name",
                     validateInput: value =>
-                        value.trim()
+                        value.trim() &&
+                        value.length <= 100
                             ? undefined
-                            : "Enter a theme name"
+                            : "Enter a name of 1–100 characters"
                 });
 
             if (!name) {
@@ -211,7 +413,8 @@ export function registerCustomCommands(
 
             const seed =
                 await vscode.window.showInputBox({
-                    title: "Choose a seed colour",
+                    title:
+                        "Choose a seed colour",
                     value: "#A78BFA",
                     validateInput: value =>
                         isHexColor(value)
@@ -223,24 +426,12 @@ export function registerCustomCommands(
                 return;
             }
 
-            const harmonyItems = harmonies.map(harmony => ({
-    label: harmony,
-    harmony
-}));
+            const harmony =
+                await chooseHarmony();
 
-const selectedHarmony =
-    await vscode.window.showQuickPick(
-        harmonyItems,
-        {
-            placeHolder: "Select colour harmony"
-        }
-    );
-
-if (!selectedHarmony) {
-    return;
-}
-
-const harmony = selectedHarmony.harmony;
+            if (!harmony) {
+                return;
+            }
 
             const darkness =
                 await readPercentage(
@@ -262,26 +453,35 @@ const harmony = selectedHarmony.harmony;
                 return;
             }
 
-            const theme = await library.generate({
-                name,
-                seed: seed as HexColor,
-                harmony,
-                darkness,
-                saturation
-            });
+            const theme =
+                await library.generate({
+                    name,
+                    seed: seed as HexColor,
+                    harmony,
+                    darkness,
+                    saturation
+                });
 
             const action =
                 await vscode.window.showInformationMessage(
                     `Saved ${theme.palette.name}`,
-                    "Apply Theme"
+                    "Apply Theme",
+                    "Assign to Language"
                 );
 
             if (action === "Apply Theme") {
-                await pauseAutomaticSwitching(
-                    controller
+                await applyCustomTheme(
+                    controller,
+                    applicator,
+                    theme
                 );
+            }
 
-                await applicator.apply(theme);
+            if (action === "Assign to Language") {
+                await vscode.commands.executeCommand(
+                    "chromatic.assignCustomTheme",
+                    theme.id
+                );
             }
         }
     );
@@ -296,12 +496,12 @@ const harmony = selectedHarmony.harmony;
                 return;
             }
 
-            await pauseAutomaticSwitching(
-                controller
-            );
-
             const result =
-                await applicator.apply(theme);
+                await applyCustomTheme(
+                    controller,
+                    applicator,
+                    theme
+                );
 
             vscode.window.showInformationMessage(
                 `Applied ${result.theme.name} ${result.theme.variant} in ${result.duration.toFixed(1)}ms`
@@ -312,9 +512,18 @@ const harmony = selectedHarmony.harmony;
     register(
         "chromatic.selectCustomVariant",
         async () => {
-            const active = applicator.activeTheme;
+            const active =
+                applicator.activeTheme;
 
-            if (!active) {
+            const currentTheme =
+                vscode.workspace
+                    .getConfiguration("workbench")
+                    .get<string>("colorTheme");
+
+            if (
+                !active ||
+                currentTheme !== "CHROMATIC Custom"
+            ) {
                 vscode.window.showInformationMessage(
                     "No active custom theme"
                 );
@@ -331,18 +540,54 @@ const harmony = selectedHarmony.harmony;
                 );
             }
 
+            const language =
+                vscode.window.activeTextEditor
+                    ?.document.languageId;
+
             const variant =
-                await chooseVariant(
-                    active.variant
-                );
+                await chooseVariant(active.variant);
 
             if (!variant) {
                 return;
             }
 
-            await pauseAutomaticSwitching(
-                controller
-            );
+            const automatic =
+                getConfiguration().enabled &&
+                !controller.isSuspended;
+
+            if (automatic) {
+                const currentLanguage =
+                    vscode.window.activeTextEditor
+                        ?.document.languageId;
+
+                const assignment = language
+                    ? getAssignment(
+                        readCustomAssignments(),
+                        language
+                    )
+                    : undefined;
+
+                if (
+                    !language ||
+                    language !== currentLanguage ||
+                    assignment?.themeId !== theme.id
+                ) {
+                    throw new Error(
+                        "The active language or assignment has changed"
+                    );
+                }
+
+                await setCustomAssignment(
+                    language,
+                    {
+                        themeId: theme.id,
+                        variant
+                    }
+                );
+
+                controller.schedule(true);
+                return;
+            }
 
             const updated =
                 await library.update(
@@ -354,7 +599,9 @@ const harmony = selectedHarmony.harmony;
                     }
                 );
 
-            await applicator.apply(
+            await applyCustomTheme(
+                controller,
+                applicator,
                 updated,
                 variant
             );
@@ -365,7 +612,10 @@ const harmony = selectedHarmony.harmony;
         "chromatic.restorePreviousTheme",
         async () => {
             const restored =
-                await applicator.restore();
+                await restoreCustomTheme(
+                    controller,
+                    applicator
+                );
 
             vscode.window.showInformationMessage(
                 restored
@@ -389,6 +639,7 @@ const harmony = selectedHarmony.harmony;
                 await vscode.window.showQuickPick([
                     "Rename",
                     "Duplicate",
+                    "Assign to Language",
                     theme.favorite
                         ? "Remove Favorite"
                         : "Add Favorite",
@@ -401,16 +652,23 @@ const harmony = selectedHarmony.harmony;
                         await vscode.window.showInputBox({
                             value: theme.palette.name,
                             validateInput: value =>
-                                value.trim()
+                                value.trim() &&
+                                value.length <= 100
                                     ? undefined
-                                    : "Enter a theme name"
+                                    : "Enter a name of 1–100 characters"
                         });
 
                     if (name) {
-                        await library.rename(
+                        await library.update(
                             theme.id,
-                            name
+                            {
+                                name,
+                                expectedRevision:
+                                    theme.revision
+                            }
                         );
+
+                        controller.schedule(true);
                     }
 
                     break;
@@ -418,6 +676,15 @@ const harmony = selectedHarmony.harmony;
 
                 case "Duplicate": {
                     await library.duplicate(
+                        theme.id
+                    );
+
+                    break;
+                }
+
+                case "Assign to Language": {
+                    await vscode.commands.executeCommand(
+                        "chromatic.assignCustomTheme",
                         theme.id
                     );
 
@@ -442,20 +709,14 @@ const harmony = selectedHarmony.harmony;
                             "Delete"
                         );
 
-                    if (
-                        confirmation !== "Delete"
-                    ) {
+                    if (confirmation !== "Delete") {
                         return;
                     }
 
-                    if (
-                        applicator.activeTheme?.id ===
-                        theme.id
-                    ) {
-                        await applicator.restore();
-                    }
-
-                    await library.remove(
+                    await deleteCustomTheme(
+                        controller,
+                        applicator,
+                        library,
                         theme.id
                     );
 

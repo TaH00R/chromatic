@@ -1,8 +1,12 @@
-
 import * as vscode from "vscode";
 
-import { ThemeController } from "./runtime/controller";
-import { ChromaticStatusBar } from "./runtime/statusbar";
+import {
+    ThemeController
+} from "./runtime/controller";
+
+import {
+    ChromaticStatusBar
+} from "./runtime/statusbar";
 
 import {
     registerCommands
@@ -13,8 +17,13 @@ import {
 } from "./runtime/preferences";
 
 import {
-    registerCustomCommands
+    registerCustomCommands,
+    resumeAutomaticMode
 } from "./runtime/custom-commands";
+
+import {
+    registerAssignmentCommands
+} from "./runtime/assignment-commands";
 
 import {
     ThemeApplicator
@@ -32,22 +41,27 @@ import {
     MementoStorage
 } from "./custom/storage";
 
+import {
+    StudioPanel
+} from "./studio/panel";
+
+import {
+    AdvancedPanel
+} from "./studio/advanced-panel";
+
+import {
+    registerAdvancedCommands
+} from "./studio/advanced-commands";
+
 export function activate(
     context: vscode.ExtensionContext
 ): void {
-    const startedAt = performance.now();
+    const startedAt =
+        performance.now();
 
     const requireWindowFocus =
         context.extensionMode !==
         vscode.ExtensionMode.Test;
-
-    const controller =
-        new ThemeController(
-            requireWindowFocus
-        );
-
-    const statusBar =
-        new ChromaticStatusBar();
 
     const library =
         new ThemeLibrary(
@@ -61,9 +75,44 @@ export function activate(
             new VSCodeSettingsBackend()
         );
 
+    const controller =
+        new ThemeController(
+            requireWindowFocus,
+            library,
+            applicator
+        );
+
+    const statusBar =
+        new ChromaticStatusBar(
+            applicator
+        );
+
+    const studio =
+        new StudioPanel(
+            context,
+            library,
+            applicator,
+            controller
+        );
+
+    const advanced =
+        new AdvancedPanel(
+            context,
+            library,
+            applicator,
+            controller,
+            () => studio.refresh()
+        );
+
     context.subscriptions.push(
         controller,
-        statusBar
+        statusBar,
+        studio,
+        advanced,
+
+        applicator.onDidChange(() => {
+            statusBar.update();
+        })
     );
 
     registerCommands(
@@ -78,38 +127,98 @@ export function activate(
         controller
     );
 
+    registerAssignmentCommands(
+        context,
+        library,
+        controller
+    );
+
+    registerAdvancedCommands(
+        context,
+        library,
+        advanced
+    );
+
     context.subscriptions.push(
-        vscode.window.onDidChangeActiveTextEditor(() => {
-            controller.schedule();
-            statusBar.update();
-        }),
+        vscode.commands.registerCommand(
+            "chromatic.openStudio",
+            () => studio.open()
+        ),
 
-        vscode.workspace.onDidOpenTextDocument(document => {
-            if (
-                vscode.window.activeTextEditor?.document ===
-                document
-            ) {
+        vscode.window.onDidChangeActiveTextEditor(
+            () => {
                 controller.schedule();
-                statusBar.update();
-            }
-        }),
 
-        vscode.window.onDidChangeWindowState(state => {
-            if (state.focused) {
-                controller.schedule(true);
                 statusBar.update();
             }
-        }),
+        ),
+
+        vscode.workspace.onDidOpenTextDocument(
+            document => {
+                if (
+                    vscode.window.activeTextEditor
+                        ?.document === document
+                ) {
+                    controller.schedule();
+
+                    statusBar.update();
+                }
+            }
+        ),
+
+        vscode.window.onDidChangeWindowState(
+            state => {
+                if (state.focused) {
+                    controller.schedule();
+
+                    statusBar.update();
+
+                    studio.refresh();
+                }
+            }
+        ),
 
         vscode.workspace.onDidChangeConfiguration(
             async event => {
+                if (
+                    event.affectsConfiguration(
+                        "chromatic.enabled"
+                    )
+                ) {
+                    const enabled =
+                        vscode.workspace
+                            .getConfiguration(
+                                "chromatic"
+                            )
+                            .get<boolean>(
+                                "enabled",
+                                false
+                            );
+
+                    if (enabled) {
+                        try {
+                            await resumeAutomaticMode(
+                                controller,
+                                applicator
+                            );
+                        } catch (error) {
+                            vscode.window.showErrorMessage(
+                                `CHROMATIC: Unable to resume automatic switching: ${String(error)}`
+                            );
+                        }
+                    }
+                }
+
                 if (
                     event.affectsConfiguration(
                         "chromatic"
                     )
                 ) {
                     controller.schedule(true);
+
                     statusBar.update();
+
+                    studio.refresh();
                 }
 
                 if (
@@ -120,6 +229,7 @@ export function activate(
                     statusBar.update();
 
                     if (
+                        !controller.isSuspended &&
                         !controller.isApplyingTheme &&
                         !applicator.isApplying
                     ) {
@@ -140,11 +250,15 @@ export function activate(
     );
 
     statusBar.update();
+
     controller.schedule(true);
 
     console.log(
         `CHROMATIC activated in ${
-            (performance.now() - startedAt).toFixed(2)
+            (
+                performance.now() -
+                startedAt
+            ).toFixed(2)
         }ms`
     );
 }
