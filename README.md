@@ -1,7 +1,5 @@
 # CHROMATIC
 
-**The theme is yours.** Create. Customize. Adapt.
-
 CHROMATIC is a desktop VS Code theme extension with 33 language-inspired dark themes, a personal theme library, a visual theme studio and optional language-aware switching. Each bundled family comes in Mist, Dusk and Deep variants. The additional `CHROMATIC Custom` host is used internally for personal themes.
 
 ![CHROMATIC Glacier preview](https://raw.githubusercontent.com/TaH00R/chromatic/main/assets/previews/glacier.png)
