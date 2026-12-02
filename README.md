@@ -2,7 +2,9 @@
 
 Give Go, Rust, TypeScript, and the rest of your stack their own look. CHROMATIC Studio is a desktop VS Code extension with **33 dark themes**, a visual palette editor, and optional automatic switching based on the active editor's language.
 
-[![Watch the CHROMATIC Studio demo](https://github.com/TaH00R/chromatic/blob/main/assets/videos/demo.mp4)]
+![CHROMATIC Studio switching themes by language and editing a palette](https://raw.githubusercontent.com/TaH00R/chromatic/main/assets/videos/demo-preview.gif)
+
+[Watch the full demo](https://raw.githubusercontent.com/TaH00R/chromatic/main/assets/videos/demo.mp4)
 
 [Install from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=tah00r.chromatic-studio)
 

@@ -2,9 +2,9 @@
     "name": "chromatic-studio",
     "displayName": "CHROMATIC Studio",
     "description": "33 language-inspired dark themes, a personal theme studio, and automatic language-aware switching.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "publisher": "tah00r",
-    "icon": "assets/images/logo.png",
+    "icon": "icon.png",
     "main": "./dist/extension.js",
     "engines": {
         "vscode": "^1.85.0"
