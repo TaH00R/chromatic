@@ -1,9 +1,27 @@
 import type { Palette } from "../types";
 
-import { rust } from "./rust";
 import { go } from "./go";
+import { rust } from "./rust";
+import { c } from "./c";
+import { cpp } from "./cpp";
+import { javascript } from "./javascript";
+import { typescript } from "./typescript";
+import { dart } from "./dart";
+import { java } from "./java";
+import { python } from "./python";
+import { html } from "./html";
+import { css } from "./css";
 
 export const palettes: Palette[] = [
+    go,
     rust,
-    go
+    c,
+    cpp,
+    javascript,
+    typescript,
+    dart,
+    java,
+    python,
+    html,
+    css
 ];

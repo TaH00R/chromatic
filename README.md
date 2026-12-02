@@ -151,3 +151,29 @@ chromatic/
 ├── tsconfig.json
 └── README.md
 ```
+
+## Theme Gallery
+
+| Glacier — Go | Oxide — Rust |
+|---|---|
+| ![Glacier](assets/previews/glacier.png) | ![Oxide](assets/previews/oxide.png) |
+
+| Graphite — C | Amethyst — C++ |
+|---|---|
+| ![Graphite](assets/previews/graphite.png) | ![Amethyst](assets/previews/amethyst.png) |
+
+| Solstice — JavaScript | Sapphire — TypeScript |
+|---|---|
+| ![Solstice](assets/previews/solstice.png) | ![Sapphire](assets/previews/sapphire.png) |
+
+| Cirrus — Flutter | Ember — Java |
+|---|---|
+| ![Cirrus](assets/previews/cirrus.png) | ![Ember](assets/previews/ember.png) |
+
+| Canopy — Python | Terracotta — HTML |
+|---|---|
+| ![Canopy](assets/previews/canopy.png) | ![Terracotta](assets/previews/terracotta.png) |
+
+### Wisteria — CSS
+
+![Wisteria](assets/previews/wisteria.png)

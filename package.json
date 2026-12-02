@@ -17,6 +17,21 @@
     "contributes": {
         "themes": [
             {
+                "label": "CHROMATIC Glacier Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/glacier-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Glacier Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/glacier-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Glacier Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/glacier-deep-color-theme.json"
+            },
+            {
                 "label": "CHROMATIC Oxide Mist",
                 "uiTheme": "vs-dark",
                 "path": "./themes/oxide-mist-color-theme.json"
@@ -32,19 +47,139 @@
                 "path": "./themes/oxide-deep-color-theme.json"
             },
             {
-                "label": "CHROMATIC Glacier Mist",
+                "label": "CHROMATIC Graphite Mist",
                 "uiTheme": "vs-dark",
-                "path": "./themes/glacier-mist-color-theme.json"
+                "path": "./themes/graphite-mist-color-theme.json"
             },
             {
-                "label": "CHROMATIC Glacier Dusk",
+                "label": "CHROMATIC Graphite Dusk",
                 "uiTheme": "vs-dark",
-                "path": "./themes/glacier-dusk-color-theme.json"
+                "path": "./themes/graphite-dusk-color-theme.json"
             },
             {
-                "label": "CHROMATIC Glacier Deep",
+                "label": "CHROMATIC Graphite Deep",
                 "uiTheme": "vs-dark",
-                "path": "./themes/glacier-deep-color-theme.json"
+                "path": "./themes/graphite-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amethyst Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amethyst-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amethyst Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amethyst-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amethyst Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amethyst-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Solstice Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/solstice-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Solstice Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/solstice-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Solstice Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/solstice-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Sapphire Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/sapphire-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Sapphire Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/sapphire-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Sapphire Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/sapphire-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Cirrus Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/cirrus-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Cirrus Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/cirrus-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Cirrus Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/cirrus-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ember Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ember-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ember Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ember-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ember Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ember-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Canopy Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/canopy-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Canopy Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/canopy-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Canopy Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/canopy-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Terracotta Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/terracotta-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Terracotta Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/terracotta-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Terracotta Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/terracotta-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Wisteria Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/wisteria-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Wisteria Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/wisteria-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Wisteria Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/wisteria-deep-color-theme.json"
             }
         ]
     },
