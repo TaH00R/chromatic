@@ -30,16 +30,31 @@
                 "label": "CHROMATIC Oxide Deep",
                 "uiTheme": "vs-dark",
                 "path": "./themes/oxide-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Glacier Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/glacier-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Glacier Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/glacier-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Glacier Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/glacier-deep-color-theme.json"
             }
         ]
     },
-  "dependencies": {
-    "culori": "^4.0.2"
-  },
-  "devDependencies": {
-    "@types/culori": "^4.0.1",
-    "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
-  }
+    "dependencies": {
+        "culori": "^4.0.2"
+    },
+    "devDependencies": {
+        "@types/culori": "^4.0.1",
+        "@types/node": "^26.6.11",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
+    }
 }

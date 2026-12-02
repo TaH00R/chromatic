@@ -34,3 +34,9 @@ export interface ThemeVariant {
     lightnessOffset: number;
     chromaMultiplier: number;
 }
+
+export interface ThemeContribution {
+    label: string;
+    uiTheme: "vs-dark";
+    path: string;
+}
