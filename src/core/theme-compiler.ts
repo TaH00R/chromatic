@@ -1,0 +1,122 @@
+
+import type {
+    Palette,
+    Variant
+} from "../types";
+
+import type {
+    CompiledTheme,
+    CompiledVariant,
+    RuntimeCustomizations
+} from "./theme-types";
+
+import { generateWorkbench } from "./workbench";
+import { generateTextMate } from "./textmate";
+import { generateSemantic } from "./semantic";
+import { generateVariants } from "./variants";
+
+import {
+    assertValidPalette
+} from "../custom/validator";
+
+const variantNames: readonly Variant[] = [
+    "Mist",
+    "Dusk",
+    "Deep"
+];
+
+export const CUSTOM_THEME_LABEL =
+    "CHROMATIC Custom";
+
+export function compileTheme(
+    palette: Palette
+): CompiledTheme {
+    assertValidPalette(palette);
+
+    return {
+        $schema: "vscode://schemas/color-theme",
+        name: palette.name,
+        type: "dark",
+        semanticHighlighting: true,
+        colors: generateWorkbench(palette),
+        tokenColors: generateTextMate(palette),
+        semanticTokenColors: generateSemantic(palette)
+    };
+}
+
+export function compileVariants(
+    palette: Palette
+): CompiledVariant[] {
+    assertValidPalette(palette);
+
+    const variants = generateVariants(palette);
+
+    return variants.map((generated, index) => ({
+        variant: variantNames[index],
+        palette: generated,
+        theme: compileTheme(generated)
+    }));
+}
+
+export function compileVariant(
+    palette: Palette,
+    variant: Variant
+): CompiledVariant {
+    const compiled = compileVariants(palette)
+        .find(entry => entry.variant === variant);
+
+    if (!compiled) {
+        throw new Error(
+            `Unknown theme variant: ${variant}`
+        );
+    }
+
+    return compiled;
+}
+
+export function createRuntimeCustomizations(
+    theme: CompiledTheme,
+    target = CUSTOM_THEME_LABEL
+): RuntimeCustomizations {
+    if (
+        !target.trim() ||
+        /[\[\]*]/.test(target)
+    ) {
+        throw new Error("Invalid target theme name");
+    }
+
+    const scope = `[${target}]`;
+
+    return {
+        "workbench.colorCustomizations": {
+            [scope]: structuredClone(theme.colors)
+        },
+
+        "editor.tokenColorCustomizations": {
+            [scope]: {
+                textMateRules:
+                    structuredClone(theme.tokenColors)
+            }
+        },
+
+        "editor.semanticTokenColorCustomizations": {
+            [scope]: {
+                enabled: theme.semanticHighlighting,
+                rules: structuredClone(
+                    theme.semanticTokenColors
+                )
+            }
+        }
+    };
+}
+
+export function serializeTheme(
+    theme: CompiledTheme,
+    pretty = true
+): string {
+    return JSON.stringify(
+        theme,
+        null,
+        pretty ? 4 : undefined
+    );
+}

@@ -1,19 +1,29 @@
+
 import * as vscode from "vscode";
+
+import { getConfiguration } from "./config";
+
+import {
+    isLanguageEnabled,
+    resolveFamily
+} from "./resolver";
 
 import type { Variant } from "../types";
 
-import { getConfiguration } from "./config";
-import { resolveFamily, isLanguageEnabled } from "./resolver";
-
-export async function rememberManualVariant(): Promise<void> {
+export async function rememberManualVariant(
+    requireWindowFocus = true
+): Promise<void> {
     const config = getConfiguration();
 
     if (
-    !config.enabled ||
-    !vscode.window.state.focused
-) {
-    return;
-}
+        !config.enabled ||
+        (
+            requireWindowFocus &&
+            !vscode.window.state.focused
+        )
+    ) {
+        return;
+    }
 
     const editor = vscode.window.activeTextEditor;
 
@@ -29,22 +39,27 @@ export async function rememberManualVariant(): Promise<void> {
 
     const family = resolveFamily(language, config);
 
-    const theme = vscode.workspace
+    if (!family) {
+        return;
+    }
+
+    const currentTheme = vscode.workspace
         .getConfiguration("workbench")
-        .get<string>("colorTheme", "");
+        .get<string>("colorTheme");
 
-    const match = /^CHROMATIC (.+) (Mist|Dusk|Deep)$/.exec(theme);
-
-    if (!match) {
+    if (!currentTheme) {
         return;
     }
 
-    const selectedFamily = match[1];
-    const selectedVariant = match[2] as Variant;
+    const match = currentTheme.match(
+        /^CHROMATIC (.+) (Mist|Dusk|Deep)$/
+    );
 
-    if (selectedFamily !== family) {
+    if (!match || match[1] !== family) {
         return;
     }
+
+    const variant = match[2] as Variant;
 
     const settings =
         vscode.workspace.getConfiguration("chromatic");
@@ -54,7 +69,7 @@ export async function rememberManualVariant(): Promise<void> {
             "languageVariants"
         )?.globalValue ?? {};
 
-    if (preferences[language] === selectedVariant) {
+    if (preferences[language] === variant) {
         return;
     }
 
@@ -62,7 +77,7 @@ export async function rememberManualVariant(): Promise<void> {
         "languageVariants",
         {
             ...preferences,
-            [language]: selectedVariant
+            [language]: variant
         },
         vscode.ConfigurationTarget.Global
     );

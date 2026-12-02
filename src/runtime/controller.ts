@@ -15,8 +15,19 @@ export class ThemeController implements vscode.Disposable {
     private readonly output =
         vscode.window.createOutputChannel("CHROMATIC");
 
+    public constructor(
+        private readonly requireWindowFocus = true
+    ) {}
+
     public get isApplyingTheme(): boolean {
         return this.applyingTheme;
+    }
+
+    private canSwitch(): boolean {
+        return (
+            !this.requireWindowFocus ||
+            vscode.window.state.focused
+        );
     }
 
     public schedule(immediate = false): void {
@@ -28,7 +39,7 @@ export class ThemeController implements vscode.Disposable {
 
         const config = getConfiguration();
 
-        if (!config.enabled || !vscode.window.state.focused) {
+        if (!config.enabled || !this.canSwitch()) {
             this.requested = false;
             return;
         }
@@ -86,7 +97,7 @@ export class ThemeController implements vscode.Disposable {
         if (
             !config.enabled ||
             this.disposed ||
-            !vscode.window.state.focused
+            !this.canSwitch()
         ) {
             return;
         }
@@ -98,6 +109,7 @@ export class ThemeController implements vscode.Disposable {
         }
 
         const language = editor.document.languageId;
+
         const theme = resolveTheme(language, config);
 
         if (!theme) {

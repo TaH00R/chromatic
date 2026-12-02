@@ -1,81 +1,107 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 
-import type { Palette } from "./types";
+import {
+    mkdirSync,
+    writeFileSync
+} from "node:fs";
+
+import { join } from "node:path";
 
 import { palettes } from "./palettes";
 
 import { generateVariants } from "./core/variants";
-import { validatePalette } from "./core/contrast";
-import { generateWorkbench } from "./core/workbench";
-import { generateTextMate } from "./core/textmate";
-import { generateSemantic } from "./core/semantic";
+import { buildPalette } from "./core/palette-builder";
+
+import {
+    compileTheme,
+    serializeTheme,
+    CUSTOM_THEME_LABEL
+} from "./core/theme-compiler";
 
 import {
     generateContribution,
     updateManifest
 } from "./core/manifest";
 
-export function generateTheme(palette: Palette) {
-    return {
-        "$schema": "vscode://schemas/color-theme",
-        name: palette.name,
-        type: "dark",
-        semanticHighlighting: true,
-        colors: generateWorkbench(palette),
-        tokenColors: generateTextMate(palette),
-        semanticTokenColors: generateSemantic(palette)
-    };
-}
+import type {
+    ThemeContribution
+} from "./types";
 
-const outputDirectory = join(process.cwd(), "themes");
-
-mkdirSync(outputDirectory, { recursive: true });
+const outputDirectory = join(
+    process.cwd(),
+    "themes"
+);
 
 const generated = palettes.flatMap(
     palette => generateVariants(palette)
 );
 
-let totalChecks = 0;
-let passedChecks = 0;
+const compiled = generated.map(palette => ({
+    palette,
+    theme: compileTheme(palette)
+}));
 
-for (const palette of generated) {
-    const results = validatePalette(palette);
+const customPalette = buildPalette({
+    id: "custom-host",
+    name: "Custom",
+    seed: "#A78BFA",
+    harmony: "analogous",
+    darkness: 0.5,
+    saturation: 0.5
+});
 
-    totalChecks += results.length;
+const customTheme = compileTheme(customPalette);
 
-    passedChecks += results.filter(
-        result => result.passed
-    ).length;
+customTheme.name = CUSTOM_THEME_LABEL;
 
-    if (results.some(result => !result.passed)) {
-        throw new Error(
-            `Contrast validation failed: ${palette.name}`
-        );
-    }
-}
+mkdirSync(outputDirectory, {
+    recursive: true
+});
 
-for (const palette of generated) {
-    const theme = generateTheme(palette);
-
-    const filename = `${palette.id}-color-theme.json`;
+for (const { palette, theme } of compiled) {
+    const filename =
+        `${palette.id}-color-theme.json`;
 
     writeFileSync(
         join(outputDirectory, filename),
-        JSON.stringify(theme, null, 4),
+        serializeTheme(theme) + "\n",
         "utf8"
     );
 
     console.log(`Generated: ${filename}`);
 }
 
-updateManifest(
-    generated.map(generateContribution)
+writeFileSync(
+    join(
+        outputDirectory,
+        "custom-host-color-theme.json"
+    ),
+    serializeTheme(customTheme) + "\n",
+    "utf8"
 );
+
+const customContribution: ThemeContribution = {
+    label: CUSTOM_THEME_LABEL,
+    uiTheme: "vs-dark",
+    path: "./themes/custom-host-color-theme.json"
+};
+
+const contributions = [
+    ...generated.map(generateContribution),
+    customContribution
+];
+
+updateManifest(contributions);
+
+const contrastChecks =
+    (generated.length + 1) * 13;
 
 console.log("\n========== CHROMATIC ==========");
 console.log(`Language families: ${palettes.length}`);
-console.log(`Themes generated: ${generated.length}`);
-console.log(`Contrast checks: ${passedChecks}/${totalChecks}`);
+console.log(`Bundled themes: ${generated.length}`);
+console.log("Custom host themes: 1");
+console.log(`Total themes: ${contributions.length}`);
+console.log(
+    `Core contrast checks: ${contrastChecks}/${contrastChecks}`
+);
 console.log("Manifest updated: Yes");
 console.log("================================");

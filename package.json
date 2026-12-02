@@ -24,13 +24,20 @@
         "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
         "watch": "npm run build -- --watch",
         "vscode:prepublish": "npm run generate && npm run build",
-        "test": "tsx --test tests/colors.test.ts tests/contrast.test.ts tests/variants.test.ts tests/palettes.test.ts tests/resolver.test.ts",
-        "test:watch": "npm run test -- --watch",
+        "test": "tsx --test tests/*.test.ts",
+        "test:watch": "tsx --test --watch tests/*.test.ts",
         "benchmark": "tsx benchmarks/engine.bench.ts",
+        "benchmark:compiler": "tsx benchmarks/compiler.bench.ts",
+        "benchmark:library": "tsx benchmarks/library.bench.ts",
+        "benchmark:library:baseline": "tsx benchmarks/library.bench.ts --baseline",
+        "benchmark:library:scaling": "tsx benchmarks/library.bench.ts --scaling",
+        "preview:palette": "tsx scripts/preview-palette.ts",
+        "export:theme": "tsx scripts/export-theme.ts",
         "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --outdir=dist/test",
         "test:integration": "npm run build && npm run build:test && tsx tests/integration/run.ts",
         "check": "npm run typecheck && npm run typecheck:test && npm test && npm run generate && npm run build",
-        "check:full": "npm run check && npm run test:integration"
+        "check:full": "npm run check && npm run test:integration",
+        "benchmark:applicator": "tsx benchmarks/applicator.bench.ts"
     },
     "contributes": {
         "themes": [
@@ -198,6 +205,11 @@
                 "label": "CHROMATIC Wisteria Deep",
                 "uiTheme": "vs-dark",
                 "path": "./themes/wisteria-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Custom",
+                "uiTheme": "vs-dark",
+                "path": "./themes/custom-host-color-theme.json"
             }
         ],
         "commands": [
@@ -220,6 +232,26 @@
             {
                 "command": "chromatic.setDefaultVariant",
                 "title": "CHROMATIC: Set Default Variant"
+            },
+            {
+                "command": "chromatic.generateCustomTheme",
+                "title": "CHROMATIC: Generate Custom Theme"
+            },
+            {
+                "command": "chromatic.applyCustomTheme",
+                "title": "CHROMATIC: Apply Custom Theme"
+            },
+            {
+                "command": "chromatic.selectCustomVariant",
+                "title": "CHROMATIC: Select Custom Variant"
+            },
+            {
+                "command": "chromatic.restorePreviousTheme",
+                "title": "CHROMATIC: Restore Previous Theme"
+            },
+            {
+                "command": "chromatic.manageCustomThemes",
+                "title": "CHROMATIC: Manage Custom Themes"
             }
         ],
         "configuration": {
