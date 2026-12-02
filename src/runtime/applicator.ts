@@ -29,9 +29,9 @@ import {
     executeTransaction
 } from "./transaction";
 
-import type {
-    SettingsMutation
-} from "./transaction";
+import type { TransactionResult } from "./transaction";
+import { plan } from "./recovery";
+import type { CommittedSession, PlannedMutation, SessionJournals } from "./recovery";
 
 import {
     customizationKeys
@@ -66,13 +66,62 @@ export class ThemeApplicator {
         new CompilationCache(64);
 
     private applying = false;
+    private initialized = false;
+    private failure: Error | undefined;
+    private closed = false;
 
     private readonly listeners =
         new Set<() => void>();
 
     public constructor(
-        private readonly backend: SettingsBackend
+        private readonly backend: SettingsBackend,
+        private readonly journals?: SessionJournals
     ) {}
+
+    public get recoveryError(): Error | undefined { return this.failure; }
+
+    public initialize(): Promise<void> {
+        return this.enqueue(() => this.ensureInitialized());
+    }
+
+    public async close(): Promise<void> {
+        this.closed = true;
+        await this.queue;
+        this.compilationCache.clear();
+        this.listeners.clear();
+    }
+
+    private async ensureInitialized(): Promise<void> {
+        if (this.closed) throw new Error("Applicator is closed");
+        if (this.failure) throw this.failure;
+        if (this.initialized) return;
+        try {
+            const committed = await this.journals?.initialize(this.backend);
+            if (committed) {
+                this.current = committed.active;
+                this.session = committed.session;
+                this.lastApplied = new Map(Object.entries(committed.lastApplied));
+            }
+            this.initialized = true;
+        } catch (error) {
+            this.failure = error instanceof Error ? error : new Error(String(error));
+            throw this.failure;
+        }
+    }
+
+    private async transact(scope: SettingsScope, mutations: PlannedMutation[], next: CommittedSession | null): Promise<TransactionResult> {
+        if (!this.journals) return executeTransaction(this.backend, mutations);
+        const journal = this.journals.forScope(scope);
+        try {
+            return await journal.execute(this.backend, mutations, next);
+        } catch (error) {
+            if (journal.pending) {
+                this.failure = new Error(`Theme recovery required: ${String(error)}`);
+                this.emitChange();
+            }
+            throw error;
+        }
+    }
 
     public get isApplying(): boolean {
         return this.applying;
@@ -123,12 +172,13 @@ export class ThemeApplicator {
     }
 
     private captureSession(
-        scope: SettingsScope
+        scope: SettingsScope,
+        originals: Map<string, unknown>
     ): ApplicationSession {
         const backups: ScopeBackup[] =
             customizationKeys.map(key => {
                 const existing =
-                    this.backend.read(key, scope);
+                    originals.get(key);
 
                 if (
                     existing !== undefined &&
@@ -149,6 +199,7 @@ export class ThemeApplicator {
                 return {
                     key,
                     existed,
+                    containerExisted: existing !== undefined,
                     value:
                         isSettingsObject(existing)
                             ? structuredClone(
@@ -165,10 +216,7 @@ export class ThemeApplicator {
                     THEME_KEY
                 ),
             previousThemeValue:
-                this.backend.read<string>(
-                    THEME_KEY,
-                    scope
-                ),
+                originals.get(THEME_KEY) as string | undefined,
             backups
         };
     }
@@ -274,6 +322,7 @@ export class ThemeApplicator {
 
         return this.enqueue(async () => {
             const start = performance.now();
+            await this.ensureInitialized();
 
             const scope =
                 target ??
@@ -323,46 +372,43 @@ export class ThemeApplicator {
                 };
             }
 
-            const session =
-                this.session ??
-                this.captureSession(scope);
-
-            const mutations: SettingsMutation[] =
-                customizationKeys.map(key => ({
-                    key,
-                    scope,
-                    value: mergeThemeScope(
-                        this.backend.read(key, scope),
-                        THEME_SCOPE,
-                        values.get(key)
-                    )
-                }));
-
-            mutations.push({
-                key: THEME_KEY,
-                scope,
-                value: CUSTOM_THEME_LABEL
-            });
+            const originals = new Map<string, unknown>(
+                [...customizationKeys, THEME_KEY].map(key => [key, this.backend.read(key, scope)])
+            );
+            if (this.journals && !this.session && originals.get(THEME_KEY) === CUSTOM_THEME_LABEL) {
+                throw new Error("No restoration record for the existing custom host. Select a bundled or native theme before applying again.");
+            }
+            if (this.journals && this.session) {
+                for (const key of customizationKeys) {
+                    const existing = originals.get(key);
+                    if (!isSettingsObject(existing) || !isDeepStrictEqual(existing[THEME_SCOPE], this.lastApplied.get(key))) {
+                        throw new Error(`Managed customization changed: ${key}. Restore the previous theme before applying again.`);
+                    }
+                }
+                if (originals.get(THEME_KEY) !== CUSTOM_THEME_LABEL) {
+                    throw new Error("Theme was changed externally. Restore the previous session before applying again.");
+                }
+            }
+            const session = this.session ?? this.captureSession(scope, originals);
+            const active: AppliedTheme = {
+                id: input.id, name: input.palette.name, revision: input.revision, variant, scope
+            };
+            const mutations: PlannedMutation[] = customizationKeys.map(key => plan(
+                key, scope, originals.get(key), mergeThemeScope(originals.get(key), THEME_SCOPE, values.get(key))
+            ));
+            mutations.push(plan(THEME_KEY, scope, originals.get(THEME_KEY), CUSTOM_THEME_LABEL));
+            const next: CommittedSession = { active, session, lastApplied: Object.fromEntries(values) };
 
             this.applying = true;
 
             try {
                 const result =
-                    await executeTransaction(
-                        this.backend,
-                        mutations
-                    );
+                    await this.transact(scope, mutations, next);
 
                 this.session = session;
                 this.lastApplied = values;
 
-                this.current = {
-                    id: input.id,
-                    name: input.palette.name,
-                    revision: input.revision,
-                    variant,
-                    scope
-                };
+                this.current = active;
 
                 this.emitChange();
 
@@ -382,27 +428,18 @@ export class ThemeApplicator {
 
     public restore(): Promise<boolean> {
         return this.enqueue(async () => {
+            await this.ensureInitialized();
             if (!this.session) {
                 return false;
             }
 
             const session = this.session;
 
-            const mutations:
-                SettingsMutation[] = [];
+            const mutations: PlannedMutation[] = [];
+            const currentTheme = this.backend.read<string>(THEME_KEY, session.scope);
 
-            if (
-                this.backend.read<string>(
-                    THEME_KEY,
-                    session.scope
-                ) === CUSTOM_THEME_LABEL
-            ) {
-                mutations.push({
-                    key: THEME_KEY,
-                    value:
-                        session.previousThemeValue,
-                    scope: session.scope
-                });
+            if (currentTheme === CUSTOM_THEME_LABEL) {
+                mutations.push(plan(THEME_KEY, session.scope, currentTheme, session.previousThemeValue));
             }
 
             for (const backup of session.backups) {
@@ -433,25 +470,15 @@ export class ThemeApplicator {
                         THEME_SCOPE,
                         backup.value
                     )
-                    : removeThemeScope(
-                        existing,
-                        THEME_SCOPE
-                    );
+                    : removeThemeScope(existing, THEME_SCOPE) ?? (backup.containerExisted ? {} : undefined);
 
-                mutations.push({
-                    key: backup.key,
-                    scope: session.scope,
-                    value: restored
-                });
+                mutations.push(plan(backup.key, session.scope, existing, restored));
             }
 
             this.applying = true;
 
             try {
-                await executeTransaction(
-                    this.backend,
-                    mutations
-                );
+                await this.transact(session.scope, mutations, null);
 
                 this.current = undefined;
                 this.session = undefined;

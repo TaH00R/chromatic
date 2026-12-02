@@ -79,8 +79,9 @@ export type StudioRequest =
         name: string;
     }
     | {
-        type: "restore";
+        type: "restore" | "openAdvanced";
     }
+    | { type: "edit"; id: string }
     | {
         type: "assign";
         id: string;
@@ -194,6 +195,7 @@ export function isStudioRequest(
         case "ready":
         case "list":
         case "restore":
+        case "openAdvanced":
             return true;
 
         case "preview":
@@ -224,6 +226,7 @@ export function isStudioRequest(
         case "delete":
         case "duplicate":
         case "assign":
+        case "edit":
             return isThemeId(value.id);
 
         case "favorite":

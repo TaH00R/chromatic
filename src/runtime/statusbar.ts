@@ -37,6 +37,14 @@ export class ChromaticStatusBar
             return;
         }
 
+        if (this.applicator?.recoveryError) {
+            this.item.text = "$(warning) CHROMATIC: Recovery";
+            this.item.command = "chromatic.recoverSettings";
+            this.item.tooltip = this.applicator.recoveryError.message;
+            this.item.show();
+            return;
+        }
+
         const current =
             vscode.workspace
                 .getConfiguration("workbench")

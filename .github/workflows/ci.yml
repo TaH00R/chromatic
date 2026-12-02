@@ -1,0 +1,27 @@
+name: CHROMATIC verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check:full
+      - if: ${{ hashFiles('LICENSE', 'LICENSE.md', 'LICENSE.txt') != '' }}
+        run: npm run package:vsix
+      - if: ${{ hashFiles('LICENSE', 'LICENSE.md', 'LICENSE.txt') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromatic-vsix
+          path: '*.vsix'
+          if-no-files-found: error

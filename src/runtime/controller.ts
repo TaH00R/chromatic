@@ -60,7 +60,7 @@ export class ThemeController implements vscode.Disposable {
     }
 
     public resume(): void {
-        if (this.disposed) {
+        if (this.disposed || this.applicator?.recoveryError) {
             return;
         }
 
@@ -72,6 +72,7 @@ export class ThemeController implements vscode.Disposable {
         return (
             !this.disposed &&
             !this.suspended &&
+            !this.applicator?.recoveryError &&
             (
                 !this.requireWindowFocus ||
                 vscode.window.state.focused
@@ -122,8 +123,7 @@ export class ThemeController implements vscode.Disposable {
         this.cancelTimer();
 
         if (
-            this.disposed ||
-            this.suspended
+            !this.canSwitch()
         ) {
             return (
                 this.running ??
@@ -141,8 +141,7 @@ export class ThemeController implements vscode.Disposable {
 
                     if (
                         this.requested &&
-                        !this.disposed &&
-                        !this.suspended
+                        this.canSwitch()
                     ) {
                         void this.apply();
                     }
@@ -156,8 +155,7 @@ export class ThemeController implements vscode.Disposable {
         Promise<void> {
         while (
             this.requested &&
-            !this.disposed &&
-            !this.suspended
+            this.canSwitch()
         ) {
             this.requested = false;
 
@@ -173,6 +171,11 @@ export class ThemeController implements vscode.Disposable {
                     this.output.appendLine(
                         `Theme switching failed: ${String(error)}`
                     );
+                    if (this.applicator?.recoveryError) {
+                        this.suspended = true;
+                        this.requested = false;
+                        void vscode.window.showErrorMessage("CHROMATIC switching paused. Run CHROMATIC: Recover Settings.");
+                    }
                 }
             }
         }

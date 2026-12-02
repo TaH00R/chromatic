@@ -913,6 +913,8 @@
                 })
             ),
 
+            makeButton("Edit", () => mutate({ type: "edit", id: theme.id })),
+
             makeButton(
                 "Rename",
                 () => mutate({
@@ -1297,6 +1299,8 @@
             type: "restore"
         })
     );
+
+    $("openAdvanced").addEventListener("click", () => mutate({ type: "openAdvanced" }));
 
     $("newTheme").addEventListener(
         "click",

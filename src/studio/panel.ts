@@ -376,6 +376,17 @@ export class StudioPanel implements vscode.Disposable {
                 break;
             }
 
+            case "openAdvanced": {
+                await vscode.commands.executeCommand("chromatic.openAdvancedEditor");
+                await this.success(panel, "Advanced editor opened");
+                break;
+            }
+            case "edit": {
+                await this.requireTheme(message.id);
+                await vscode.commands.executeCommand("chromatic.editSavedTheme", message.id);
+                await this.success(panel, "Advanced editor opened");
+                break;
+            }
             case "apply": {
                 const theme =
                     await this.requireTheme(

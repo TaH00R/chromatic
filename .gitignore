@@ -45,3 +45,5 @@ Desktop.ini
 target/
 __pycache__/
 *.pyc
+*.vsix
+THIRD_PARTY_NOTICES.txt

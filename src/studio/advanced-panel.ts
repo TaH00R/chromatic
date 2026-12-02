@@ -44,8 +44,7 @@ import {
     randomizeColors,
     correctContrast,
     changeEditorVariant,
-    measurePalette,
-    previewEditor,
+    evaluateEditor,
     canSaveEditor
 } from "./editor";
 
@@ -302,28 +301,7 @@ export class AdvancedPanel
         const state =
             this.history.value;
 
-        const baseContrast =
-            measurePalette(state.palette);
-
-        let preview;
-
-        try {
-            preview = previewEditor(state);
-        } catch {
-            preview = {
-                palette: state.palette,
-                contrast: baseContrast,
-                valid: false
-            };
-        }
-
-        let valid = false;
-
-        try {
-            valid = canSaveEditor(state);
-        } catch {
-            valid = false;
-        }
+        const { preview, baseContrast, valid } = evaluateEditor(state);
 
         return {
             state,

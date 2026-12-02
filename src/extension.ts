@@ -1,4 +1,7 @@
 import * as vscode from "vscode";
+import { join } from "node:path";
+import { RuntimeOwnership } from "./runtime/ownership";
+import { FileRecoveryStorage, RecoveryJournal, SessionJournals } from "./runtime/recovery";
 
 import {
     ThemeController
@@ -53,9 +56,12 @@ import {
     registerAdvancedCommands
 } from "./studio/advanced-commands";
 
-export function activate(
+let ownership: RuntimeOwnership | undefined;
+let runtime: { controller: ThemeController; applicator: ThemeApplicator } | undefined;
+
+export async function activate(
     context: vscode.ExtensionContext
-): void {
+): Promise<unknown> {
     const startedAt =
         performance.now();
 
@@ -63,17 +69,59 @@ export function activate(
         context.extensionMode !==
         vscode.ExtensionMode.Test;
 
-    const library =
-        new ThemeLibrary(
-            new MementoStorage(
-                context.globalState
-            )
-        );
+    try {
+        ownership = await RuntimeOwnership.acquire();
+    } catch (error) {
+        const reason = (error as NodeJS.ErrnoException).code === "EADDRINUSE"
+            ? "Another CHROMATIC window or application owns the local coordination port. Close the owning window and reload this window. Bundled themes remain available."
+            : `Unable to establish exclusive runtime ownership: ${String(error)}`;
+        void vscode.window.showWarningMessage(`CHROMATIC: ${reason}`);
+        return;
+    }
 
-    const applicator =
-        new ThemeApplicator(
-            new VSCodeSettingsBackend()
-        );
+    const globalPath = join(context.globalStorageUri.fsPath, "application-journal.json");
+    const workspacePath = join(context.storageUri?.fsPath ?? context.globalStorageUri.fsPath, "workspace-journal.json");
+    const createJournals = () => new SessionJournals(
+        new RecoveryJournal(new FileRecoveryStorage(globalPath), "global"),
+        new RecoveryJournal(new FileRecoveryStorage(workspacePath), "workspace")
+    );
+    const backend = new VSCodeSettingsBackend();
+    const applicator = new ThemeApplicator(backend, createJournals());
+    let resolving = false;
+    let startupFailed = false;
+    context.subscriptions.push(vscode.commands.registerCommand("chromatic.recoverSettings", async () => {
+        if (resolving) return;
+        if (!startupFailed && !applicator.recoveryError) {
+            void vscode.window.showInformationMessage("CHROMATIC: No unresolved recovery transaction. Use Restore Previous Theme to end a normal session.");
+            return;
+        }
+        resolving = true;
+        try {
+            const confirmed = await vscode.window.showWarningMessage(
+                "Retry recovery and preserve any conflicting settings exactly as they are? Automatic switching will be disabled before reloading.",
+                { modal: true }, "Recover and Reload"
+            );
+            if (confirmed !== "Recover and Reload") return;
+            await runtime?.controller.suspend();
+            await applicator.close();
+            await createJournals().initialize(backend, true);
+            await vscode.workspace.getConfiguration("chromatic").update("enabled", false, vscode.ConfigurationTarget.Global);
+            await vscode.commands.executeCommand("workbench.action.reloadWindow");
+        } catch (error) {
+            void vscode.window.showErrorMessage(`CHROMATIC recovery failed: ${String(error)}. Recovery files: ${globalPath}; ${workspacePath}`);
+        } finally {
+            resolving = false;
+        }
+    }));
+    try {
+        await applicator.initialize();
+    } catch (error) {
+        startupFailed = true;
+        void vscode.window.showErrorMessage(`CHROMATIC paused: ${String(error)}. Run CHROMATIC: Recover Settings to retry safely.`);
+        return;
+    }
+
+    const library = new ThemeLibrary(new MementoStorage(context.globalState));
 
     const controller =
         new ThemeController(
@@ -81,6 +129,8 @@ export function activate(
             library,
             applicator
         );
+
+    runtime = { controller, applicator };
 
     const statusBar =
         new ChromaticStatusBar(
@@ -231,7 +281,8 @@ export function activate(
                     if (
                         !controller.isSuspended &&
                         !controller.isApplyingTheme &&
-                        !applicator.isApplying
+                        !applicator.isApplying &&
+                        !applicator.recoveryError
                     ) {
                         try {
                             await rememberManualVariant(
@@ -261,6 +312,16 @@ export function activate(
             ).toFixed(2)
         }ms`
     );
+    if (context.extensionMode === vscode.ExtensionMode.Test) return { library, applicator, controller };
+
 }
 
-export function deactivate(): void {}
+export async function deactivate(): Promise<void> {
+    if (runtime) {
+        await runtime.controller.suspend();
+        runtime.controller.dispose();
+        await runtime.applicator.close();
+        runtime = undefined;
+    }
+
+}

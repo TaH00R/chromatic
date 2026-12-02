@@ -13,7 +13,7 @@ import type {
 import { generateWorkbench } from "./workbench";
 import { generateTextMate } from "./textmate";
 import { generateSemantic } from "./semantic";
-import { generateVariants } from "./variants";
+import { generateVariants, generateVariant, variants as variantDefinitions } from "./variants";
 
 import {
     assertValidPalette
@@ -62,16 +62,11 @@ export function compileVariant(
     palette: Palette,
     variant: Variant
 ): CompiledVariant {
-    const compiled = compileVariants(palette)
-        .find(entry => entry.variant === variant);
-
-    if (!compiled) {
-        throw new Error(
-            `Unknown theme variant: ${variant}`
-        );
-    }
-
-    return compiled;
+    const definition = variantDefinitions.find(entry => entry.name === variant);
+    if (!definition) throw new Error(`Unknown theme variant: ${variant}`);
+    assertValidPalette(palette);
+    const generated = generateVariant(palette, definition);
+    return { variant, palette: generated, theme: compileTheme(generated) };
 }
 
 export function createRuntimeCustomizations(

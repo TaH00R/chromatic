@@ -1,179 +1,100 @@
 # CHROMATIC
 
-CHROMATIC is a collection of VS Code themes inspired by the visual identity of programming languages. It combines soft colour palettes, distinct syntax highlighting, and perceptually consistent backgrounds to create a comfortable environment for extended coding sessions.
+**The theme is yours.** Create. Customize. Adapt.
 
-Every theme is generated programmatically from a unified colour engine rather than maintained manually.
+CHROMATIC is a desktop VS Code theme extension with 33 language-inspired dark themes, a personal theme library, a visual theme studio and optional language-aware switching. Each bundled family comes in Mist, Dusk and Deep variants. The additional `CHROMATIC Custom` host is used internally for personal themes.
 
-## Theme Collection
-
-| Theme | Language | Colour Identity | Status |
-|---|---|---|---|
-| Glacier | Go | Oceanic Cyan | Planned |
-| Oxide | Rust | Copper Brown | Available |
-| Graphite | C | Neutral Slate | Planned |
-| Amethyst | C++ | Dusty Violet | Planned |
-| Solstice | JavaScript | Muted Gold | Planned |
-| Sapphire | TypeScript | Steel Blue | Planned |
-| Cirrus | Dart / Flutter | Ice Blue | Planned |
-| Ember | Java | Warm Amber | Planned |
-| Canopy | Python | Forest Green | Planned |
-| Terracotta | HTML | Dusty Coral | Planned |
-| Wisteria | CSS | Soft Lavender | Planned |
-
-Each theme comes in three variations:
-
-- **Mist** — Soft, lighter backgrounds with muted colours.
-- **Dusk** — Balanced contrast for everyday development.
-- **Deep** — Richer, darker tones without pure black backgrounds.
-
-The complete collection will feature **33 themes across 11 language families**.
+![CHROMATIC Glacier preview](https://raw.githubusercontent.com/TaH00R/chromatic/main/assets/previews/glacier.png)
 
 ## Features
 
-- Language-inspired colour palettes.
-- Soft, pastel syntax highlighting.
-- Distinct function, method, type, and keyword colours.
-- OKLCH-based colour generation.
-- Automated WCAG contrast validation.
-- TextMate and semantic syntax highlighting.
-- Gradient-inspired workbench surfaces.
-- Customized terminal colours, bracket pairs, and Git decorations.
-- Automatic language-based theme switching *(planned)*.
+- Eleven distinct language-inspired palettes, each with three variants.
+- Optional automatic switching based on the active editor language, with a configurable debounce (40 ms by default).
+- Studio: generate a palette from a seed colour, six colour harmonies, darkness and saturation; preview and save personal themes.
+- Advanced Editor: edit 15 base colours, lock colours during regeneration, correct contrast, reset colours and use bounded undo/redo. The preview is a generated variant of the base palette, not an exact display of every base hex value.
+- Assign saved themes and variants to individual supported languages; keep favourites, duplicate, rename and delete themes.
+- Apply a custom theme manually to pin it, and restore the previous settings using a persistent recovery journal.
 
-## Design Philosophy
+## Language families
 
-CHROMATIC is built around three principles:
+| Language | Family | Preview |
+|---|---|---|
+| Go | Glacier | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/glacier.png) |
+| Rust | Oxide | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/oxide.png) |
+| C | Graphite | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/graphite.png) |
+| C++ | Amethyst | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/amethyst.png) |
+| JavaScript / JSX | Solstice | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/solstice.png) |
+| TypeScript / TSX | Sapphire | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/sapphire.png) |
+| Dart | Cirrus | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/cirrus.png) |
+| Java | Ember | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/ember.png) |
+| Python | Canopy | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/canopy.png) |
+| HTML | Terracotta | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/terracotta.png) |
+| CSS | Wisteria | [View](https://github.com/TaH00R/chromatic/blob/main/assets/previews/wisteria.png) |
 
-**Readability.** Important syntax should be immediately recognizable without overwhelming the editor.
+Mist is lighter, Dusk is balanced and Deep is darker. All are dark themes.
 
-**Comfort.** Tinted backgrounds and controlled colour saturation avoid unnecessarily harsh visual contrast.
+## Getting started
 
-**Consistency.** Every theme follows a shared visual hierarchy while retaining its own language-inspired identity.
+1. Install the VSIX after building and verifying it (see below). Choose a bundled theme using **Preferences: Color Theme** if you prefer static themes.
+2. Run **CHROMATIC: Open Studio** from the Command Palette (`Ctrl+Alt+Shift+T`, or `Cmd+Alt+Shift+T` on macOS).
+3. Generate a palette, save it to My Themes, or select Edit to open the Advanced Editor.
+4. Use Assignments to associate a saved theme with a language. Enable automatic switching when desired. Save & Apply pins a custom theme and disables automatic switching.
+5. To end a custom session, run **CHROMATIC: Restore Previous Theme** before disabling or uninstalling the extension.
 
-## Colour Engine
+Automatic switching is off by default. Ignored languages do not trigger a switch; the last applied theme remains visible.
 
-CHROMATIC uses the OKLCH colour space to generate perceptually consistent theme variations while preserving their underlying colour identity.
+## Configuration
 
-The generation pipeline consists of:
+| Setting | Default |
+|---|---|
+| `chromatic.enabled` | `false` |
+| `chromatic.defaultVariant` | `Dusk` |
+| `chromatic.switchDelay` | `40` (milliseconds) |
+| `chromatic.enabledLanguages` | The 13 supported language IDs |
+| `chromatic.ignoreLanguages` | JSON, JSONC, Markdown, plaintext, YAML, TOML |
+| `chromatic.languageThemes` | `{}` |
+| `chromatic.languageVariants` | `{}` |
+| `chromatic.customAssignments` | `{}` |
+| `chromatic.showStatusBar` | `true` |
 
-```text
-Language Palette
-       |
-       v
-OKLCH Colour Engine
-       |
-       v
-Variant Generation
-       |
-       v
-Contrast Validation
-       |
-       v
-+-----------------------------+
-| Workbench | TextMate | Semantic |
-+-----------------------------+
-       |
-       v
-VS Code Theme
+Example settings:
+
+```json
+{
+    "chromatic.enabled": true,
+    "chromatic.defaultVariant": "Dusk",
+    "chromatic.switchDelay": 40,
+    "chromatic.languageVariants": { "rust": "Deep", "go": "Mist" }
+}
 ```
 
-All generated syntax palettes are checked against defined contrast requirements.
+## Settings safety and limitations
 
-| Element | Minimum Contrast |
-|---|---:|
-| Foreground | 7:1 |
-| Functions and methods | 7:1 |
-| Variables | 7:1 |
-| Syntax tokens | 5.5:1 |
-| Comments | 4.5:1 |
+Personal themes use VS Code's supported settings APIs with a bundled host theme; no VS Code installation files are patched. Custom applications use a disk-backed write-ahead journal. Recovery compares recorded before/after values and does not intentionally overwrite conflicting external changes. Original unrelated settings and pre-existing CHROMATIC-scoped settings are retained during normal restoration.
 
-These requirements serve as measurable readability targets rather than guarantees of visual comfort.
+The dynamic runtime currently permits **one owning desktop extension host per machine/network namespace**, using an exclusive loopback-only listener on `127.0.0.1:47483`. It exchanges no data and immediately closes incoming connections. It is not a remote service. Other windows retain access to static bundled themes but dynamic commands and automatic switching are inactive. Close the owning window and reload the other window to transfer ownership. A process exit releases the OS resource; unrelated applications using the port also cause a safe refusal. This conservative restriction is intentional; simultaneous independent dynamic themes across windows are not supported.
 
-## Getting Started
+If recovery reports a conflict, run **CHROMATIC: Recover Settings**. It retries identifiable rollback operations and, with confirmation, leaves conflicting settings unchanged and disables automatic switching before reloading. Invalid/corrupt records are not silently discarded. See [RELEASE.md](RELEASE.md) for troubleshooting. A custom theme applied by a pre-journal build cannot have its lost backup reconstructed; restore it using the old build before upgrading, or manually select a native theme and review any old customizations.
 
-### Prerequisites
+VS Code's settings API has no atomic compare-and-swap transaction across keys. External editors/extensions can still race a settings write. The journal is not a strict power-loss guarantee; do not edit or delete its recovery records while CHROMATIC is running. Workspace sessions are separated by workspace storage; overlapping global and workspace sessions are refused conservatively. Draft locks and editing history are session-local. Uncommitted regeneration controls must be applied with Regenerate before closing the editor. Theme import/export and collection portability are deferred.
 
-- Node.js
-- npm
-- Visual Studio Code
+## Build from source
 
-### Installation
+Use desktop VS Code and Node.js 22 (the CI target).
 
-Clone the repository or download its source code, then run:
-
-```bash
-npm install
+```sh
+npm ci
+npm run check
+npm run test:integration
+npm run package:vsix
 ```
 
-Generate the themes:
+Press F5 from the repository to develop. Install a generated VSIX with `code --install-extension chromatic-1.0.0.vsix`. The existing extension identity is `chromatic-local.chromatic`; do not change the publisher without planning a settings/library migration. The archive is a release candidate until the full suite and manual desktop checks pass. See [ARCHITECTURE.md](ARCHITECTURE.md), [RELEASE.md](RELEASE.md) and [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md).
 
-```bash
-npm run generate
-```
+## Benchmarks
 
-Check TypeScript types:
+`npm run benchmark`, `benchmark:compiler`, `benchmark:library`, `benchmark:applicator`, `benchmark:assignments`, `benchmark:studio`, `benchmark:editor`, and `benchmark:recovery` measure distinct components. `npm run test:integration` also measures real-host native switching. Synthetic results are not actual repaint latency, and the existing non-persistent applicator benchmark does not include disk persistence.
 
-```bash
-npm run typecheck
-```
+## Contributing
 
-### Preview
-
-1. Open the project in VS Code.
-2. Press `F5` to launch the Extension Development Host.
-3. Press `Ctrl + K`, followed by `Ctrl + T`.
-4. Select a CHROMATIC theme.
-
-Generated themes are stored in the `themes/` directory.
-
-## Project Structure
-
-```text
-chromatic/
-├── .vscode/
-│   └── launch.json
-├── src/
-│   ├── core/
-│   │   ├── colors.ts
-│   │   ├── contrast.ts
-│   │   ├── variants.ts
-│   │   ├── workbench.ts
-│   │   ├── textmate.ts
-│   │   └── semantic.ts
-│   ├── palettes/
-│   │   └── rust.ts
-│   ├── types.ts
-│   └── generator.ts
-├── themes/
-├── samples/
-├── tests/
-├── package.json
-├── tsconfig.json
-└── README.md
-```
-
-## Theme Gallery
-
-| Glacier — Go | Oxide — Rust |
-|---|---|
-| ![Glacier](assets/previews/glacier.png) | ![Oxide](assets/previews/oxide.png) |
-
-| Graphite — C | Amethyst — C++ |
-|---|---|
-| ![Graphite](assets/previews/graphite.png) | ![Amethyst](assets/previews/amethyst.png) |
-
-| Solstice — JavaScript | Sapphire — TypeScript |
-|---|---|
-| ![Solstice](assets/previews/solstice.png) | ![Sapphire](assets/previews/sapphire.png) |
-
-| Cirrus — Flutter | Ember — Java |
-|---|---|
-| ![Cirrus](assets/previews/cirrus.png) | ![Ember](assets/previews/ember.png) |
-
-| Canopy — Python | Terracotta — HTML |
-|---|---|
-| ![Canopy](assets/previews/canopy.png) | ![Terracotta](assets/previews/terracotta.png) |
-
-### Wisteria — CSS
-
-![Wisteria](assets/previews/wisteria.png)
+Open a GitHub issue with the OS, VS Code version, reproduction steps and relevant sanitized output. Keep changes scoped, add regression tests and run `npm run check:full` before submitting a pull request. The release's source license and publisher ownership must be confirmed by the maintainer before public distribution.

@@ -29,6 +29,7 @@ export interface ApplicationResult {
 export interface ScopeBackup {
     key: CustomizationKey;
     existed: boolean;
+    containerExisted?: boolean;
     value?: unknown;
 }
 

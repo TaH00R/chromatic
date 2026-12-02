@@ -129,6 +129,7 @@ export async function resetConfiguration(): Promise<void> {
     await setSetting("switchDelay", 80);
     await setSetting("languageVariants", {});
     await setSetting("languageThemes", {});
+    await setSetting("customAssignments", {});
 
     await setSetting("enabledLanguages", [
         "go",

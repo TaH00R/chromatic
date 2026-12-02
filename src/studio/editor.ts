@@ -16,7 +16,7 @@ import {
 } from "../core/palette-builder";
 
 import {
-    generateVariants
+    generateVariants, generateVariant, variants as variantDefinitions
 } from "../core/variants";
 
 import {
@@ -447,9 +447,7 @@ export function previewEditor(
     }
 
     const palette =
-        generateVariants(
-            state.palette
-        )[index];
+        generateVariant(state.palette, variantDefinitions[index]);
 
     const contrast =
         measurePalette(palette);
@@ -483,4 +481,25 @@ export function canSaveEditor(
                 palette
             ).valid
     );
+}
+
+export function evaluateEditor(state: EditorState): { preview: EditorPreview; baseContrast: ContrastEntry[]; valid: boolean } {
+    const baseContrast = measurePalette(state.palette);
+    try {
+        if (!validateCustomPalette(state.palette).valid) {
+            return { preview: previewEditor(state), baseContrast, valid: false };
+        }
+        const index = variants.indexOf(state.variant);
+        if (index < 0) throw new Error("Invalid theme variant");
+        const generated = generateVariants(state.palette);
+        const palette = generated[index];
+        const contrast = measurePalette(palette);
+        return {
+            preview: { palette, contrast, valid: contrast.every(entry => entry.passed) },
+            baseContrast,
+            valid: generated.every(palette => validateCustomPalette(palette).valid)
+        };
+    } catch {
+        return { preview: { palette: state.palette, contrast: baseContrast, valid: false }, baseContrast, valid: false };
+    }
 }

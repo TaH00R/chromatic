@@ -1,8 +1,8 @@
 {
     "name": "chromatic",
     "displayName": "CHROMATIC",
-    "description": "Language-inspired themes designed for comfortable coding.",
-    "version": "0.0.1",
+    "description": "33 language-inspired dark themes, a personal theme studio, and automatic language-aware switching.",
+    "version": "1.0.0",
     "publisher": "chromatic-local",
     "main": "./dist/extension.js",
     "engines": {
@@ -23,7 +23,7 @@
         "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
         "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
         "watch": "npm run build -- --watch",
-        "vscode:prepublish": "npm run generate && npm run build",
+        "vscode:prepublish": "npm run generate && npm run build:release && tsx scripts/prepare-package.ts",
         "test": "tsx --test tests/*.test.ts",
         "test:watch": "tsx --test --watch tests/*.test.ts",
         "benchmark": "tsx benchmarks/engine.bench.ts",
@@ -33,14 +33,17 @@
         "benchmark:library:scaling": "tsx benchmarks/library.bench.ts --scaling",
         "preview:palette": "tsx scripts/preview-palette.ts",
         "export:theme": "tsx scripts/export-theme.ts",
-        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --outdir=dist/test",
+        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts tests/integration/custom-switching.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --external:./custom-switching.test.js --outdir=dist/test",
         "test:integration": "npm run build && npm run build:test && tsx tests/integration/run.ts",
         "check": "npm run typecheck && npm run typecheck:test && npm test && npm run generate && npm run build",
         "check:full": "npm run check && npm run test:integration",
         "benchmark:applicator": "tsx benchmarks/applicator.bench.ts",
         "benchmark:studio": "tsx benchmarks/studio.bench.ts",
         "benchmark:assignments": "tsx benchmarks/assignments.bench.ts",
-        "benchmark:editor": "tsx benchmarks/editor.bench.ts"
+        "benchmark:editor": "tsx benchmarks/editor.bench.ts",
+        "build:release": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js --minify --legal-comments=eof",
+        "package:vsix": "npx @vscode/vsce package --no-dependencies",
+        "benchmark:recovery": "tsx benchmarks/recovery.bench.ts"
     },
     "contributes": {
         "themes": [
@@ -280,6 +283,10 @@
             {
                 "command": "chromatic.editSavedTheme",
                 "title": "CHROMATIC: Edit Saved Theme"
+            },
+            {
+                "command": "chromatic.recoverSettings",
+                "title": "CHROMATIC: Recover Settings"
             }
         ],
         "keybindings": [
@@ -442,5 +449,21 @@
         "mocha": "^12.0.3",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2"
-    }
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/TaH00R/chromatic.git"
+    },
+    "bugs": {
+        "url": "https://github.com/TaH00R/chromatic/issues"
+    },
+    "homepage": "https://github.com/TaH00R/chromatic#readme",
+    "keywords": [
+        "theme",
+        "dark theme",
+        "syntax highlighting",
+        "color theme",
+        "theme editor",
+        "language-aware"
+    ]
 }

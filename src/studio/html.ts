@@ -286,6 +286,8 @@ export function createStudioHTML(
                         </button>
                     </div>
 
+                    <button id="openAdvanced" class="button secondary">Advanced Editor</button>
+
                     <p class="muted small">
                         Save &amp; Apply pins your theme.
                         Use Assignments for automatic language switching.

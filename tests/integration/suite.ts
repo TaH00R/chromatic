@@ -15,6 +15,8 @@ export async function run(): Promise<void> {
     require.resolve("./performance.test.js")
 );
 
+    mocha.addFile(require.resolve("./custom-switching.test.js"));
+
     await new Promise<void>((resolve, reject) => {
         mocha.run(failures => {
             if (failures > 0) {
