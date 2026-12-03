@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 
 import { setTimeout as sleep } from "node:timers/promises";
 
-export const extensionId = "chromatic-local.chromatic";
+import { name, publisher } from "../../package.json";
+
+export const extensionId = `${publisher}.${name}`;
 
 export function getTheme(): string {
     return vscode.workspace
