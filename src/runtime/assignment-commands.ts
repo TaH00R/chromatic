@@ -80,7 +80,7 @@ export function getAssignmentRows(
         ])
     );
 
-    return supportedLanguages.map(language => {
+    return [...new Set([...supportedLanguages, ...config.enabledLanguages, ...Object.keys(assignments)])].map(language => {
         const assignment =
             getAssignment(
                 assignments,
@@ -143,8 +143,11 @@ async function chooseLanguage(
         vscode.window.activeTextEditor
             ?.document.languageId;
 
+    const registered = await vscode.languages.getLanguages();
+    const rows = getAssignmentRows(themes);
+    const known = new Set(rows.map(row => row.language));
     const items: LanguageItem[] =
-        getAssignmentRows(themes).map(row => ({
+        rows.map(row => ({
             label: row.name,
             language: row.language,
             description:
@@ -156,6 +159,8 @@ async function chooseLanguage(
                     ? "Language enabled"
                     : "Language excluded from automatic switching"
         }));
+
+    items.push(...registered.filter(language => !known.has(language)).map(language => ({ label: language, language, description: "Installed language" })));
 
     items.sort((a, b) =>
         Number(b.language === active) -
@@ -416,9 +421,7 @@ export function registerAssignmentCommands(
 
                     const language =
                         typeof requestedLanguage === "string" &&
-                        supportedLanguages.includes(
-                            requestedLanguage
-                        )
+                        (supportedLanguages.includes(requestedLanguage) || (await vscode.languages.getLanguages()).includes(requestedLanguage))
                             ? requestedLanguage
                             : await chooseLanguage(themes);
 

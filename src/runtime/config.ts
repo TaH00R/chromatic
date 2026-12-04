@@ -54,14 +54,7 @@ export function getConfiguration(): ChromaticConfiguration {
 
         ignoreLanguages: config.get<string[]>(
             "ignoreLanguages",
-            [
-                "json",
-                "jsonc",
-                "markdown",
-                "plaintext",
-                "yaml",
-                "toml"
-            ]
+            []
         ),
 
         showStatusBar: config.get<boolean>(

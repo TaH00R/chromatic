@@ -91,6 +91,48 @@
     },
     "tokenColors": [
         {
+            "name": "Markdown headings",
+            "scope": [
+                "markup.heading.markdown",
+                "entity.name.section.markdown"
+            ],
+            "settings": {
+                "foreground": "#c0b3f3",
+                "fontStyle": "bold"
+            }
+        },
+        {
+            "name": "Markdown links",
+            "scope": [
+                "markup.underline.link.markdown",
+                "string.other.link.title.markdown"
+            ],
+            "settings": {
+                "foreground": "#c4d8ff"
+            }
+        },
+        {
+            "name": "Markdown inline code",
+            "scope": [
+                "markup.inline.raw.markdown"
+            ],
+            "settings": {
+                "foreground": "#d6b4d9"
+            }
+        },
+        {
+            "name": "Data keys",
+            "scope": [
+                "support.type.property-name.json",
+                "support.type.property-name.json.comments",
+                "entity.name.tag.yaml",
+                "variable.key.toml"
+            ],
+            "settings": {
+                "foreground": "#bacbec"
+            }
+        },
+        {
             "name": "Comments",
             "scope": [
                 "comment",

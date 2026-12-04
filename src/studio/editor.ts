@@ -1,3 +1,5 @@
+import { copyPalette, copyPaletteOptions } from "../custom/clone";
+import { copyEditorState, copyEditorStateForPaletteEdit } from "./clone";
 import { randomBytes } from "node:crypto";
 
 import type {
@@ -88,8 +90,12 @@ export function setColor(
         throw new Error("Invalid hexadecimal colour");
     }
 
-    const result = structuredClone(palette);
+    const result = copyPalette(palette);
+    assignColor(result, role, color);
+    return result;
+}
 
+function assignColor(result: Palette, role: ColorRole, color: HexColor): void {
     switch (role) {
         case "background":
         case "foreground":
@@ -102,7 +108,6 @@ export function setColor(
             break;
     }
 
-    return result;
 }
 
 export function createEditorState(
@@ -113,8 +118,8 @@ export function createEditorState(
 
     return {
         palette,
-        baseline: structuredClone(palette),
-        options: structuredClone(options),
+        baseline: copyPalette(palette),
+        options: copyPaletteOptions(options),
         locks: [],
         variant
     };
@@ -146,8 +151,8 @@ export function editSavedTheme(
     };
 
     return {
-        palette: structuredClone(theme.palette),
-        baseline: structuredClone(theme.palette),
+        palette: copyPalette(theme.palette),
+        baseline: copyPalette(theme.palette),
         options,
         locks: [],
         variant: theme.preferredVariant
@@ -165,14 +170,11 @@ export function updateColor(
         );
     }
 
-    return {
-        ...structuredClone(state),
-        palette: setColor(
-            state.palette,
-            role,
-            color
-        )
-    };
+    if (!isColorRole(role)) throw new Error("Invalid colour role");
+    if (!isHexColor(color)) throw new Error("Invalid hexadecimal colour");
+    const result = copyEditorStateForPaletteEdit(state);
+    assignColor(result.palette, role, color);
+    return result;
 }
 
 export function toggleColorLock(
@@ -183,7 +185,7 @@ export function toggleColorLock(
         throw new Error("Invalid colour role");
     }
 
-    const result = structuredClone(state);
+    const result = copyEditorState(state);
 
     result.locks = result.locks.includes(role)
         ? result.locks.filter(
@@ -208,25 +210,14 @@ export function resetColor(
 export function resetColors(
     state: EditorState
 ): EditorState {
-    let palette =
-        structuredClone(state.palette);
-
+    const result = copyEditorStateForPaletteEdit(state);
     for (const role of colorRoles) {
-        if (state.locks.includes(role)) {
-            continue;
-        }
-
-        palette = setColor(
-            palette,
-            role,
-            getColor(state.baseline, role)
-        );
+        if (state.locks.includes(role)) continue;
+        const color = getColor(state.baseline, role);
+        if (!isHexColor(color)) throw new Error("Invalid hexadecimal colour");
+        assignColor(result.palette, role, color);
     }
-
-    return {
-        ...structuredClone(state),
-        palette
-    };
+    return result;
 }
 
 export function renameDraft(
@@ -244,7 +235,7 @@ export function renameDraft(
         );
     }
 
-    const result = structuredClone(state);
+    const result = copyEditorState(state);
 
     result.palette.name = trimmed;
     result.baseline.name = trimmed;
@@ -258,7 +249,7 @@ export function regenerateColors(
     options: PaletteOptions
 ): EditorState {
     const nextOptions: PaletteOptions = {
-        ...structuredClone(options),
+        ...copyPaletteOptions(options),
         id: state.palette.id,
         name: state.palette.name,
         languages: [
@@ -269,15 +260,13 @@ export function regenerateColors(
     const baseline =
         buildPalette(nextOptions);
 
-    let palette =
-        structuredClone(baseline);
+    const palette = copyPalette(baseline);
 
     for (const role of state.locks) {
-        palette = setColor(
-            palette,
-            role,
-            getColor(state.palette, role)
-        );
+        if (!isColorRole(role)) throw new Error("Invalid colour role");
+        const color = getColor(state.palette, role);
+        if (!isHexColor(color)) throw new Error("Invalid hexadecimal colour");
+        assignColor(palette, role, color);
     }
 
     return {
@@ -317,7 +306,7 @@ export function changeEditorVariant(
     }
 
     return {
-        ...structuredClone(state),
+        ...copyEditorState(state),
         variant
     };
 }
@@ -367,8 +356,8 @@ export function measurePalette(
 export function correctContrast(
     state: EditorState
 ): CorrectionResult {
-    let palette =
-        structuredClone(state.palette);
+    const result = copyEditorState(state);
+    const palette = result.palette;
 
     const corrected: ColorRole[] = [];
     const unresolved: ColorRole[] = [];
@@ -415,20 +404,14 @@ export function correctContrast(
             continue;
         }
 
-        palette = setColor(
-            palette,
-            role,
-            adjusted
-        );
+        if (role === "foreground" || role === "accent") palette[role] = adjusted;
+        else palette.syntax[role] = adjusted;
 
         corrected.push(role);
     }
 
     return {
-        state: {
-            ...structuredClone(state),
-            palette
-        },
+        state: result,
         corrected,
         unresolved
     };

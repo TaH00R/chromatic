@@ -75,6 +75,8 @@ export function createStudioHTML(
         <nav class="navigation"
              aria-label="Studio navigation">
 
+            <button class="nav-button" data-tab="overview" aria-pressed="false">Overview</button>
+            <button class="nav-button" data-tab="catalog" aria-pressed="false">Explore</button>
             <button class="nav-button active"
                     data-tab="create"
                     aria-pressed="true">
@@ -94,6 +96,8 @@ export function createStudioHTML(
                 Assignments
             </button>
 
+            <button class="nav-button" data-tab="compare" aria-pressed="false">Compare</button>
+            <button class="nav-button" data-tab="automation" aria-pressed="false">File rules &amp; exclusions</button>
         </nav>
 
         <div id="notification"
@@ -103,7 +107,21 @@ export function createStudioHTML(
              hidden>
         </div>
 
-        <section id="createView">
+        <section id="overviewView" hidden>
+            <div class="section-heading"><div><p class="eyebrow">WORKSPACE / OVERVIEW</p><h2>Make your editor yours.</h2><p class="muted">Your themes, your code, your workflow.</p></div></div>
+            <div class="overview-grid">
+                <article class="surface overview-stat"><span class="muted">Active theme</span><h3 id="overviewActive">Loading…</h3><p id="overviewMode" class="muted">Checking automatic switching</p></article>
+                <article class="surface overview-stat"><span class="muted">Bundled families</span><strong>42</strong><p class="muted">126 variants to explore</p></article>
+                <article class="surface overview-stat"><span class="muted">Personal collection</span><strong id="overviewCount">—</strong><p class="muted">Saved custom themes</p></article>
+            </div>
+            <div class="quick-grid">
+                <button class="surface quick-link" data-go="catalog"><strong>Explore bundled themes</strong><span class="muted">Browse palettes and compare variants</span></button>
+                <button class="surface quick-link" data-go="create"><strong>Create a theme</strong><span class="muted">Generate a palette and refine every colour</span></button>
+                <button class="surface quick-link" data-go="library"><strong>My collection</strong><span class="muted">Organize, import and export saved themes</span></button>
+                <button class="surface quick-link" data-go="assignments"><strong>Language automation</strong><span class="muted">Configure switching for your languages</span></button>
+            </div>
+        </section>
+        <section id="createView" hidden>
 
             <div class="section-heading">
                 <div>
@@ -286,7 +304,8 @@ export function createStudioHTML(
                         </button>
                     </div>
 
-                    <button id="openAdvanced" class="button secondary">Advanced Editor</button>
+                    <button id="openAdvanced" class="button secondary mutation-button">Resume advanced editor</button>
+                    <button id="editDraft" class="button secondary" disabled>Refine this draft in advanced editor</button>
 
                     <p class="muted small">
                         Save &amp; Apply pins your theme.
@@ -372,6 +391,30 @@ export function createStudioHTML(
             </div>
         </section>
 
+        <section id="catalogView" hidden>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">DISCOVER / BUNDLED</p>
+                    <h2>Explore themes</h2>
+                    <p class="muted">42 palette families. Three variants each. Make them yours.</p>
+                </div>
+            </div>
+            <div class="catalog-toolbar">
+                <input id="catalogSearch" type="search" maxlength="200" placeholder="Search themes or languages…" aria-label="Search bundled themes">
+                <label for="catalogVariant">Variant</label>
+                <select id="catalogVariant"><option>Mist</option><option selected>Dusk</option><option>Deep</option></select>
+            </div>
+            <p class="muted small">Apply pauses automatic switching. Re-enable it in Assignments. Customize saves an independent copy.</p>
+            <div id="catalogStatus" class="muted" role="status" aria-live="polite"></div>
+            <div id="catalogGrid" class="catalog-grid"></div>
+            <div class="catalog-pagination">
+                <button id="catalogPrevious" class="button secondary" disabled>Previous</button>
+                <span id="catalogPageLabel"></span>
+                <button id="catalogNext" class="button secondary" disabled>Next</button>
+            </div>
+
+        </section>
+
         <section id="libraryView" hidden>
 
             <div class="section-heading">
@@ -394,11 +437,20 @@ export function createStudioHTML(
             </div>
 
             <div class="library-toolbar">
-                <input id="librarySearch"
+                <button id="customizeBundled" class="button secondary">Customize bundled</button>
+                <button id="importTheme" class="button secondary">Import theme</button>
+                <button id="assignLanguageGroup" class="button secondary">Assign group</button>
+                <button id="togglePin" class="button secondary">Toggle pin</button>
+                <button id="addFileRule" class="button secondary">File rule</button>
+                <button id="excludeFile" class="button secondary">Exclude file</button>
+            </div>
+            <div class="library-toolbar">
+                <input maxlength="200" id="librarySearch"
                        type="search"
                        placeholder="Search your themes..."
                        aria-label="Search saved themes">
 
+                <label for="librarySort">Sort</label><select id="librarySort"><option value="updated:desc">Recently updated</option><option value="created:desc">Recently created</option><option value="name:asc">Name A–Z</option><option value="name:desc">Name Z–A</option></select>
                 <label class="favorite-filter">
                     <input type="checkbox"
                            id="favoriteFilter">
@@ -406,12 +458,25 @@ export function createStudioHTML(
                 </label>
             </div>
 
+            <p id="libraryStatus" class="muted" role="status" aria-live="polite"></p>
             <div id="themeLibrary"
                  class="theme-library">
             </div>
 
+            <div class="catalog-pagination"><button id="libraryPrevious" class="button secondary" disabled>Previous</button><span id="libraryPageLabel">1 / 1</span><button id="libraryNext" class="button secondary" disabled>Next</button></div>
         </section>
-
+        <section id="compareView" hidden>
+            <div class="section-heading"><div><p class="eyebrow">WORKSPACE / COMPARE</p><h2>Compare themes</h2><p class="muted">Select themes from Explore or My Themes. Compare the same code, syntax colours and contrast.</p></div><button id="compareClear" class="button secondary">Clear</button></div>
+            <div class="library-toolbar"><label for="compareLanguage">Code sample</label><select id="compareLanguage"><option value="typescript">TypeScript</option><option value="go">Go</option><option value="rust">Rust</option><option value="python">Python</option></select><button class="button secondary" data-go="catalog">Explore</button><button class="button secondary" data-go="library">My Themes</button></div>
+            <div id="comparisonGrid" class="comparison-grid"></div>
+            <section class="surface" id="comparisonDetails" hidden><h3>Palette and contrast</h3><div id="comparisonTable" class="comparison-table"></div></section>
+        </section>
+        <section id="automationView" hidden>
+            <div class="section-heading"><div><p class="eyebrow">AUTOMATION / RULES</p><h2>Rules &amp; exclusions</h2><p class="muted">Filename rules take priority over glob rules, then extensions. Exclusions preserve the current theme.</p></div></div>
+            <div class="library-toolbar"><button id="ruleAdd" class="button primary mutation-button">Add file rule</button><button id="fileExcludeAdd" class="button secondary mutation-button">Exclude file</button><button id="languageExcludeAdd" class="button secondary mutation-button">Exclude language</button><button id="openSettings" class="button secondary mutation-button">Open settings</button></div>
+            <p class="muted small">This view edits user-level settings. Workspace or folder overrides, if present, may take precedence. Open Settings to manage other scopes.</p>
+            <div id="automationSections" class="automation-sections"></div>
+        </section>
         <section id="assignmentsView" hidden>
 
             <div class="section-heading">
@@ -452,6 +517,7 @@ export function createStudioHTML(
                 </p>
             </div>
 
+            <div class="library-toolbar"><input id="assignmentSearch" type="search" maxlength="200" placeholder="Search languages or themes" aria-label="Search language assignments"><button id="assignmentGroup" class="button secondary mutation-button">Assign group</button><button id="assignmentPin" class="button secondary mutation-button">Toggle pin</button><button class="button secondary" data-go="automation">Rules &amp; exclusions</button></div>
             <div id="assignmentList"
                  class="assignment-list">
             </div>

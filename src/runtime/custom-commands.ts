@@ -284,6 +284,41 @@ export function applyCustomTheme(
     });
 }
 
+export function applyBundledTheme(
+    controller: ThemeController,
+    applicator: ThemeApplicator,
+    label: string
+): Promise<void> {
+    return enqueueTransition(async () => {
+        if (applicator.recoveryError) throw applicator.recoveryError;
+        const config = vscode.workspace.getConfiguration("chromatic");
+        const previousEnabled = config.inspect<boolean>("enabled")?.globalValue;
+        const wasEnabled = getConfiguration().enabled;
+        const wasSuspended = controller.isSuspended;
+        try {
+            await pauseAutomaticSwitching(controller);
+            if (applicator.activeTheme) await applicator.restore();
+            const workbench = vscode.workspace.getConfiguration("workbench");
+            const target = workbench.inspect<string>("colorTheme")?.workspaceValue !== undefined
+                ? vscode.ConfigurationTarget.Workspace
+                : vscode.ConfigurationTarget.Global;
+            await workbench.update("colorTheme", label, target);
+            controller.setPinned(false);
+            controller.resume();
+        } catch (error) {
+            if (wasEnabled && !applicator.recoveryError) {
+                try {
+                    await config.update("enabled", previousEnabled, vscode.ConfigurationTarget.Global);
+                } catch (restoreError) {
+                    console.error("CHROMATIC: Unable to restore automatic switching preference", restoreError);
+                }
+            }
+            if (!wasSuspended || wasEnabled) controller.resume();
+            throw error;
+        }
+    });
+}
+
 export function restoreCustomTheme(
     controller: ThemeController,
     applicator: ThemeApplicator

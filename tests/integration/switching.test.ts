@@ -41,7 +41,7 @@ describe("CHROMATIC runtime", function () {
         );
     });
 
-    it("registers all five commands", async () => {
+    it("registers all runtime and release commands", async () => {
         const commands = await vscode.commands.getCommands();
 
         for (const command of [
@@ -49,7 +49,14 @@ describe("CHROMATIC runtime", function () {
             "chromatic.manageLanguages",
             "chromatic.setDefaultVariant",
             "chromatic.selectVariant",
-            "chromatic.resetVariant"
+            "chromatic.resetVariant",
+            "chromatic.customizeBundled",
+            "chromatic.importTheme",
+            "chromatic.exportTheme",
+            "chromatic.assignLanguageGroup",
+            "chromatic.togglePin",
+            "chromatic.addFileRule",
+            "chromatic.excludeFile"
         ]) {
             assert.ok(commands.includes(command), command);
         }
@@ -61,9 +68,9 @@ describe("CHROMATIC runtime", function () {
         ["c", "Graphite"],
         ["cpp", "Amethyst"],
         ["javascript", "Solstice"],
-        ["javascriptreact", "Solstice"],
+        ["javascriptreact", "Frost"],
         ["typescript", "Sapphire"],
-        ["typescriptreact", "Sapphire"],
+        ["typescriptreact", "Frost"],
         ["dart", "Cirrus"],
         ["java", "Ember"],
         ["python", "Canopy"],
@@ -95,6 +102,7 @@ describe("CHROMATIC runtime", function () {
     });
 
     it("retains the theme for ignored languages", async () => {
+        await setSetting("ignoreLanguages", ["markdown"]);
         await openLanguage("rust");
         await expectTheme("CHROMATIC Oxide Dusk");
 
@@ -216,7 +224,14 @@ describe("CHROMATIC runtime", function () {
         await expectTheme("CHROMATIC Oxide Deep");
 
         await vscode.commands.executeCommand(
-            "chromatic.resetVariant"
+            "chromatic.resetVariant",
+            "chromatic.customizeBundled",
+            "chromatic.importTheme",    
+            "chromatic.exportTheme",
+            "chromatic.assignLanguageGroup",
+            "chromatic.togglePin",
+            "chromatic.addFileRule",
+            "chromatic.excludeFile"
         );
 
         await expectTheme("CHROMATIC Oxide Dusk");

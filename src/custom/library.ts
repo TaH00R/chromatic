@@ -1,3 +1,4 @@
+import { copyPalette, copySavedTheme, copyThemeList, copyThemeSnapshot, copyThemeQuery } from "./clone";
 
 import { randomUUID } from "node:crypto";
 
@@ -40,6 +41,17 @@ export class ThemeLibrary {
     private themes = new Map<string, SavedTheme>();
 
     private initialized = false;
+    private readonly searchable = new WeakMap<SavedTheme, string>();
+    private readonly ordered = new Map<string, SavedTheme[]>();
+
+    private searchText(theme: SavedTheme): string {
+        let value = this.searchable.get(theme);
+        if (value === undefined) {
+            value = [theme.palette.name, ...theme.palette.languages].join(" ").toLowerCase();
+            this.searchable.set(theme, value);
+        }
+        return value;
+    }
 
     private queue: Promise<void> =
         Promise.resolve();
@@ -88,6 +100,7 @@ export class ThemeLibrary {
         const index = await this.loadIndex();
 
         this.themes = index;
+        this.ordered.clear();
         this.initialized = true;
     }
 
@@ -103,6 +116,7 @@ export class ThemeLibrary {
                 const index = await this.loadIndex();
 
                 this.themes = index;
+                this.ordered.clear();
                 this.initialized = true;
             } catch (error) {
                 this.initialized = false;
@@ -115,6 +129,7 @@ export class ThemeLibrary {
     public invalidate(): Promise<void> {
         return this.enqueue(async () => {
             this.themes.clear();
+            this.ordered.clear();
             this.initialized = false;
         });
     }
@@ -138,6 +153,7 @@ export class ThemeLibrary {
         });
 
         this.themes = candidate;
+        this.ordered.clear();
     }
 
     private requireTheme(id: string): SavedTheme {
@@ -197,9 +213,7 @@ export class ThemeLibrary {
         return this.enqueue(async () => {
             await this.ensureInitialized();
 
-            return structuredClone(
-                this.toSnapshot()
-            );
+            return copyThemeSnapshot(this.toSnapshot());
         });
     }
 
@@ -222,92 +236,43 @@ export class ThemeLibrary {
     public list(
         query: ThemeQuery = {}
     ): Promise<SavedTheme[]> {
-        const options = structuredClone(query);
+        const options = copyThemeQuery(query);
 
         return this.enqueue(async () => {
             await this.ensureInitialized();
 
-            const search =
-                options.search?.trim().toLowerCase();
-
-            const themes: SavedTheme[] = [];
-
-            for (const theme of this.themes.values()) {
-                if (
-                    options.favoritesOnly &&
-                    !theme.favorite
-                ) {
-                    continue;
-                }
-
-                if (
-                    options.language &&
-                    !theme.palette.languages.includes(
-                        options.language
-                    )
-                ) {
-                    continue;
-                }
-
-                if (search) {
-                    const searchable = [
-                        theme.palette.name,
-                        ...theme.palette.languages
-                    ]
-                        .join(" ")
-                        .toLowerCase();
-
-                    if (!searchable.includes(search)) {
-                        continue;
-                    }
-                }
-
-                themes.push(theme);
+            const search = options.search?.trim().toLowerCase();
+            const offset = options.offset ?? 0;
+            const limit = options.limit;
+            if (!Number.isSafeInteger(offset) || offset < 0 || (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0))) throw new Error("Invalid pagination");
+            if (limit === 0) return [];
+            const sortBy = options.sortBy === "name" || options.sortBy === "created" ? options.sortBy : "updated";
+            const descending = options.descending ?? (sortBy !== "name");
+            const key = `${sortBy}:${descending}`;
+            let ordered = this.ordered.get(key);
+            if (!ordered) {
+                ordered = Array.from(this.themes.values());
+                ordered.sort((a, b) => {
+                    let comparison = sortBy === "name" ? a.palette.name.localeCompare(b.palette.name) : sortBy === "created" ? a.createdAt.localeCompare(b.createdAt) : a.updatedAt.localeCompare(b.updatedAt);
+                    if (comparison === 0) comparison = a.id.localeCompare(b.id);
+                    return descending ? -comparison : comparison;
+                });
+                this.ordered.set(key, ordered);
             }
-
-            const sortBy =
-                options.sortBy ?? "updated";
-
-            const descending =
-                options.descending ??
-                (sortBy !== "name");
-
-            themes.sort((a, b) => {
-                let comparison: number;
-
-                switch (sortBy) {
-                    case "name":
-                        comparison =
-                            a.palette.name.localeCompare(
-                                b.palette.name
-                            );
-                        break;
-
-                    case "created":
-                        comparison =
-                            a.createdAt.localeCompare(
-                                b.createdAt
-                            );
-                        break;
-
-                    default:
-                        comparison =
-                            a.updatedAt.localeCompare(
-                                b.updatedAt
-                            );
-                }
-
-                if (comparison === 0) {
-                    comparison =
-                        a.id.localeCompare(b.id);
-                }
-
-                return descending
-                    ? -comparison
-                    : comparison;
-            });
-
-            return structuredClone(themes);
+            if (!search && !options.language && !options.favoritesOnly) {
+                return copyThemeList(offset === 0 && limit === undefined ? ordered : ordered.slice(offset, limit === undefined ? undefined : offset + limit));
+            }
+            const themes: SavedTheme[] = [];
+            let skipped = 0;
+            for (const theme of ordered) {
+                if (options.favoritesOnly && !theme.favorite) continue;
+                if (options.language && !theme.palette.languages.includes(options.language)) continue;
+                if (search && !this.searchText(theme).includes(search)) continue;
+                if (skipped < offset) { skipped++; continue; }
+                themes.push(theme);
+                if (limit !== undefined && themes.length >= limit) break;
+            }
+            return copyThemeList(themes);
         });
     }
 
@@ -317,9 +282,8 @@ export class ThemeLibrary {
         return this.enqueue(async () => {
             await this.ensureInitialized();
 
-            return structuredClone(
-                this.themes.get(id)
-            );
+            const theme = this.themes.get(id);
+            return theme === undefined ? undefined : copySavedTheme(theme);
         });
     }
 
@@ -339,7 +303,7 @@ export class ThemeLibrary {
 
             await this.commit(candidate);
 
-            return structuredClone(theme);
+            return copySavedTheme(theme);
         });
     }
 
@@ -408,9 +372,7 @@ export class ThemeLibrary {
                 );
             }
 
-            const palette = structuredClone(
-                input.palette ?? existing.palette
-            );
+            const palette = copyPalette(input.palette ?? existing.palette);
 
             palette.id = existing.id;
 
@@ -453,7 +415,7 @@ export class ThemeLibrary {
 
             await this.commit(candidate);
 
-            return structuredClone(updated);
+            return copySavedTheme(updated);
         });
     }
 
@@ -481,7 +443,7 @@ export class ThemeLibrary {
             const original = this.requireTheme(id);
 
             const palette: Palette = {
-                ...structuredClone(original.palette),
+                ...copyPalette(original.palette),
                 name:
                     name?.trim() ??
                     `${original.palette.name} Copy`,
@@ -505,7 +467,7 @@ export class ThemeLibrary {
 
             await this.commit(candidate);
 
-            return structuredClone(duplicate);
+            return copySavedTheme(duplicate);
         });
     }
 

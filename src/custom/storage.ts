@@ -1,3 +1,4 @@
+import { copyThemeSnapshot } from "./clone";
 
 import type {
     ThemeLibrarySnapshot
@@ -48,7 +49,7 @@ function prepareSnapshot(
         throw new Error("Invalid trusted snapshot");
     }
 
-    return structuredClone(snapshot);
+    return copyThemeSnapshot(snapshot);
 }
 
 export class MementoStorage implements ThemeStorage {

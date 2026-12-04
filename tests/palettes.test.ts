@@ -26,8 +26,8 @@ const requiredTokens = [
     "namespace"
 ];
 
-test("registry contains eleven language families", () => {
-    assert.equal(palettes.length, 11);
+test("registry contains 42 language families", () => {
+    assert.equal(palettes.length, 42);
 });
 
 test("all palette IDs are unique", () => {
@@ -55,14 +55,14 @@ test("language mappings do not overlap", () => {
     );
 });
 
-test("registry generates exactly 33 themes", () => {
-    assert.equal(generated.length, 33);
+test("registry generates exactly 126 themes", () => {
+    assert.equal(generated.length, 126);
 });
 
 test("all generated theme IDs are unique", () => {
     assert.equal(
         new Set(generated.map(item => item.id)).size,
-        33
+        126
     );
 });
 

@@ -16,10 +16,11 @@ import type {
     SavedTheme
 } from "../custom/types";
 
-import type { Variant } from "../types";
+import type { Palette, Variant } from "../types";
 
 import {
     applyCustomTheme,
+    applyBundledTheme,
     restoreCustomTheme,
     resumeAutomaticMode,
     deleteCustomTheme
@@ -47,16 +48,31 @@ import type {
 } from "./messages";
 
 import {
-    createStudioPreview
+    createStudioPreview,
+    assertStudioVariants
 } from "./preview";
 
 import {
     createStudioHTML
 } from "./html";
 
+import { getBundledPalette, getCatalogPage } from "./catalog";
+import { collectionPage, automationRows, removeAutomationEntry, moveAutomationEntry, replaceAutomationEntry, assertAutomationEntry } from "./workspace";
+import type { CollectionQuery, AutomationKey, CollectionPage } from "./workspace";
+import { generateVariant, variants } from "../core/variants";
+import { contrastRatio, requiredContrast } from "../core/contrast";
+import { syntaxRoles } from "../custom/validator";
+import { isLanguageId } from "../runtime/assignments";
+import { isVariant } from "../custom/schema";
+import { CUSTOM_THEME_LABEL } from "../core/theme-compiler";
+
 export class StudioPanel implements vscode.Disposable {
     private panel:
         vscode.WebviewPanel | undefined;
+
+    private collectionQuery: CollectionQuery = { query: "", favorites: false, sort: "updated", descending: true, page: 0 };
+    private collectionRequest = 0;
+    private refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     private queue: Promise<void> =
         Promise.resolve();
@@ -103,6 +119,8 @@ export class StudioPanel implements vscode.Disposable {
             );
 
         this.panel = panel;
+        this.collectionRequest = 0;
+        this.collectionQuery = { query: "", favorites: false, sort: "updated", descending: true, page: 0 };
 
         const subscriptions:
             vscode.Disposable[] = [];
@@ -114,6 +132,10 @@ export class StudioPanel implements vscode.Disposable {
                 }
             ),
 
+            vscode.workspace.onDidChangeConfiguration(event => {
+                if (event.affectsConfiguration("workbench.colorTheme")) this.refresh();
+            }),
+            this.applicator.onDidChange(() => this.refresh()),
             panel.onDidChangeViewState(event => {
                 if (event.webviewPanel.visible) {
                     this.refresh();
@@ -123,6 +145,7 @@ export class StudioPanel implements vscode.Disposable {
             panel.onDidDispose(() => {
                 if (this.panel === panel) {
                     this.panel = undefined;
+                    clearTimeout(this.refreshTimer);
                 }
 
                 for (
@@ -144,13 +167,11 @@ export class StudioPanel implements vscode.Disposable {
     public refresh(): void {
         const panel = this.panel;
 
-        if (!panel) {
-            return;
-        }
-
-        this.receive(panel, {
-            type: "list"
-        });
+        if (!panel?.visible) return;
+        clearTimeout(this.refreshTimer);
+        this.refreshTimer = setTimeout(() => {
+            if (this.panel === panel && panel.visible) this.receive(panel, { type: "list" });
+        }, 100);
     }
 
     private async post(
@@ -185,6 +206,16 @@ export class StudioPanel implements vscode.Disposable {
                 message: "Invalid Studio request"
             });
 
+            return;
+        }
+
+        if (message.type === "catalog") {
+            try {
+                const result = getCatalogPage(message.query, message.variant, message.page);
+                void this.post(panel, { type: "catalog", requestId: message.requestId, result });
+            } catch (error) {
+                void this.post(panel, { type: "catalogError", requestId: message.requestId, message: String(error) });
+            }
             return;
         }
 
@@ -256,24 +287,38 @@ export class StudioPanel implements vscode.Disposable {
         }
     }
 
+    private async sendCollection(panel: vscode.WebviewPanel, requestId: number, result: CollectionPage): Promise<void> {
+        const previews: Record<string, Palette> = Object.create(null);
+        for (const theme of result.themes) {
+            const definition = variants.find(item => item.name === theme.preferredVariant);
+            if (definition) {
+                try { previews[theme.id] = generateVariant(theme.palette, definition); } catch (error) { console.warn(`CHROMATIC preview unavailable for ${theme.id}:`, error); }
+            }
+        }
+        await this.post(panel, { type: "collection", requestId, result, previews });
+    }
+
     private async sendLibrary(
         panel: vscode.WebviewPanel
     ): Promise<void> {
         const themes =
             await this.library.list();
 
-        await this.post(panel, {
-            type: "library",
-            themes
+        const rows = getAssignmentRows(themes);
+        const result = collectionPage(themes, rows, this.collectionQuery);
+        await this.sendCollection(panel, this.collectionRequest, result);
+        const automatic = getConfiguration().enabled && !this.controller.isSuspended;
+        await this.post(panel, { type: "assignments", rows, automaticEnabled: automatic });
+        const config = vscode.workspace.getConfiguration("chromatic");
+        const keys: AutomationKey[] = ["fileRules", "excludeFiles", "ignoreLanguages"];
+        const sections = keys.map(key => {
+            const inspected = config.inspect<unknown[]>(key);
+            const values = inspected?.globalValue ?? [];
+            return { key, rows: automationRows(key, Array.isArray(values) ? values : []), overridden: inspected?.workspaceValue !== undefined || inspected?.workspaceFolderValue !== undefined };
         });
-
-        await this.post(panel, {
-            type: "assignments",
-            rows: getAssignmentRows(themes),
-            automaticEnabled:
-                getConfiguration().enabled &&
-                !this.controller.isSuspended
-        });
+        const active = this.applicator.activeTheme;
+        const label = vscode.workspace.getConfiguration("workbench").get<string>("colorTheme", "Unknown");
+        await this.post(panel, { type: "workspace", active: active && label === CUSTOM_THEME_LABEL ? `${active.name} · ${active.variant}` : label, pinned: this.controller.isPinned, automatic, count: themes.length, sections });
     }
 
     private async requireTheme(
@@ -320,11 +365,118 @@ export class StudioPanel implements vscode.Disposable {
         panel: vscode.WebviewPanel,
         message: Exclude<
             StudioRequest,
-            { type: "preview" }
+            { type: "preview" | "catalog" }
         >
     ): Promise<void> {
         switch (message.type) {
+            case "collection": {
+                this.collectionQuery = message;
+                this.collectionRequest = message.requestId;
+                try {
+                    const themes = await this.library.list();
+                    const result = collectionPage(themes, getAssignmentRows(themes), message);
+                    await this.sendCollection(panel, message.requestId, result);
+                } catch (error) {
+                    await this.post(panel, { type: "collectionError", requestId: message.requestId, message: String(error) });
+                }
+                break;
+            }
+            case "compare": {
+                try {
+                    const target = message.target;
+                    const palette = target.source === "bundled" ? getBundledPalette(target.id) : (await this.requireTheme(target.id)).palette;
+                    const definition = variants.find(item => item.name === target.variant);
+                    if (!definition) throw new Error("Unknown variant");
+                    const preview = generateVariant(palette, definition);
+                    const contrast = (["foreground", "accent", ...syntaxRoles] as const).map(role => {
+                        const color = role === "foreground" || role === "accent" ? preview[role] : preview.syntax[role];
+                        const ratio = contrastRatio(color, preview.background);
+                        const required = role === "accent" ? 4.5 : requiredContrast(role);
+                        return { role, ratio, required, passed: ratio >= required };
+                    });
+                    await this.post(panel, { type: "comparison", requestId: message.requestId, slot: message.slot, entry: { ...target, name: palette.name, preview, contrast } });
+                } catch (error) {
+                    await this.post(panel, { type: "comparisonError", requestId: message.requestId, slot: message.slot, message: String(error) });
+                }
+                break;
+            }
+            case "editDraft": {
+                const opened = await vscode.commands.executeCommand<boolean>("chromatic.editStudioDraft", { options: message.options, variant: message.variant });
+                await this.success(panel, opened ? "Advanced editor opened" : "Kept the previous editor draft");
+                break;
+            }
+            case "moveAutomation": {
+                const config = vscode.workspace.getConfiguration("chromatic");
+                const values = config.inspect<unknown[]>(message.key)?.globalValue ?? [];
+                if (!Array.isArray(values)) throw new Error("Invalid user settings");
+                await config.update(message.key, moveAutomationEntry(values, message.index, message.identity, message.direction), vscode.ConfigurationTarget.Global);
+                this.controller.schedule(true);
+                await this.success(panel, "File rule order updated");
+                break;
+            }
+            case "editAutomation": {
+                const read = () => vscode.workspace.getConfiguration("chromatic").inspect<unknown[]>(message.key)?.globalValue ?? [];
+                const values = read();
+                if (!Array.isArray(values)) throw new Error("Invalid user settings");
+                assertAutomationEntry(values, message.index, message.identity);
+                const previous = values[message.index];
+                let next: unknown;
+                if (message.key === "fileRules") {
+                    const rule = previous && typeof previous === "object" ? previous as Record<string, unknown> : {};
+                    const kind = await vscode.window.showQuickPick(["filename", "glob", "extension"], { placeHolder: "Choose rule type" });
+                    if (!kind) { await this.success(panel, "No changes"); break; }
+                    const pattern = await vscode.window.showInputBox({ value: typeof rule.pattern === "string" ? rule.pattern : "", prompt: "Case-sensitive filename, glob or extension", validateInput: value => value.trim() && value.length <= 512 ? undefined : "Enter a pattern (1–512 characters)" });
+                    if (!pattern?.trim()) { await this.success(panel, "No changes"); break; }
+                    const theme = (await vscode.window.showQuickPick((await this.library.list()).map(theme => ({ label: theme.palette.name, description: theme.id, theme })), { placeHolder: "Choose a saved theme" }))?.theme;
+                    if (!theme) { await this.success(panel, "No changes"); break; }
+                    const variant = await vscode.window.showQuickPick(["Preferred variant", "Mist", "Dusk", "Deep"], { placeHolder: "Choose variant override" });
+                    if (!variant) { await this.success(panel, "No changes"); break; }
+                    next = { kind, pattern: pattern.trim(), themeId: theme.id, ...(isVariant(variant) ? { variant } : {}) };
+                } else if (message.key === "ignoreLanguages") {
+                    next = await vscode.window.showQuickPick((await vscode.languages.getLanguages()).filter(isLanguageId).sort(), { placeHolder: "Choose excluded language" });
+                } else {
+                    next = await vscode.window.showInputBox({ value: typeof previous === "string" ? previous : "", prompt: "Workspace-relative glob", validateInput: value => value.trim() && value.length <= 512 ? undefined : "Enter a pattern (1–512 characters)" });
+                    if (typeof next === "string") next = next.trim();
+                }
+                if (next === undefined || next === "") { await this.success(panel, "No changes"); break; }
+                const latest = read();
+                if (!Array.isArray(latest)) throw new Error("Invalid user settings");
+                await vscode.workspace.getConfiguration("chromatic").update(message.key, replaceAutomationEntry(latest, message.index, message.identity, next), vscode.ConfigurationTarget.Global);
+                this.controller.schedule(true);
+                await this.success(panel, "User setting updated");
+                break;
+            }
+            case "removeAutomation": {
+                const config = vscode.workspace.getConfiguration("chromatic");
+                const values = config.inspect<unknown[]>(message.key)?.globalValue ?? [];
+                if (!Array.isArray(values)) throw new Error("Invalid user settings");
+                await config.update(message.key, removeAutomationEntry(values, message.index, message.identity), vscode.ConfigurationTarget.Global);
+                this.controller.schedule(true);
+                await this.success(panel, "User setting removed");
+                break;
+            }
+            case "excludeLanguage": {
+                const selected = await vscode.window.showQuickPick((await vscode.languages.getLanguages()).filter(isLanguageId).sort(), { placeHolder: "Exclude language from automatic switching" });
+                if (selected) {
+                    const config = vscode.workspace.getConfiguration("chromatic");
+                    const values = config.inspect<string[]>("ignoreLanguages")?.globalValue ?? [];
+                    if (!Array.isArray(values)) throw new Error("Invalid user settings");
+                    await config.update("ignoreLanguages", [...new Set([...values, selected])], vscode.ConfigurationTarget.Global);
+                    this.controller.schedule(true);
+                }
+                await this.success(panel, selected ? "Language excluded" : "No changes");
+                break;
+            }
+            case "openSettings": {
+                await vscode.commands.executeCommand("workbench.action.openSettings", "@ext:tah00r.chromatic-studio");
+                await this.success(panel, "Settings opened");
+                break;
+            }
             case "ready":
+                this.collectionRequest = 0;
+                this.collectionQuery = { query: "", favorites: false, sort: "updated", descending: true, page: 0 };
+                await this.sendLibrary(panel);
+                break;
             case "list": {
                 await this.sendLibrary(panel);
                 break;
@@ -333,6 +485,8 @@ export class StudioPanel implements vscode.Disposable {
             case "save": {
                 const palette =
                     buildPalette(message.options);
+
+                assertStudioVariants(palette);
 
                 const theme =
                     await this.library.create({
@@ -376,6 +530,39 @@ export class StudioPanel implements vscode.Disposable {
                 break;
             }
 
+            case "catalogApply": {
+                const palette = getBundledPalette(message.id);
+                const label = `CHROMATIC ${palette.name} ${message.variant}`;
+                await applyBundledTheme(this.controller, this.applicator, label);
+                await this.success(panel, `Applied ${label}; automatic switching paused`);
+                break;
+            }
+            case "catalogCustomize": {
+                const palette = getBundledPalette(message.id);
+                const name = await vscode.window.showInputBox({
+                    value: `${palette.name} Custom`,
+                    validateInput: value => value.trim() && value.length <= 100 ? undefined : "Enter a name (1–100 characters)"
+                });
+                if (!name?.trim()) {
+                    await this.success(panel, "Customization cancelled");
+                    break;
+                }
+                const saved = await this.library.create({ palette: { ...palette, name: name.trim() }, preferredVariant: message.variant });
+                await vscode.commands.executeCommand("chromatic.editSavedTheme", saved.id);
+                await this.success(panel, `Created ${saved.palette.name}`);
+                break;
+            }
+            case "customizeBundled":
+            case "importTheme":
+            case "assignLanguageGroup":
+            case "togglePin":
+            case "addFileRule":
+            case "excludeFile":
+            case "exportTheme": {
+                await vscode.commands.executeCommand(`chromatic.${message.type}`, "id" in message ? message.id : undefined);
+                await this.success(panel, "Theme library refreshed");
+                break;
+            }
             case "openAdvanced": {
                 await vscode.commands.executeCommand("chromatic.openAdvancedEditor");
                 await this.success(panel, "Advanced editor opened");
@@ -606,6 +793,7 @@ export class StudioPanel implements vscode.Disposable {
     }
 
     public dispose(): void {
+        clearTimeout(this.refreshTimer);
         this.panel?.dispose();
         this.panel = undefined;
     }

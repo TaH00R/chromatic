@@ -3,7 +3,7 @@ import type { Palette } from "../types";
 export const javascript: Palette = {
     id: "solstice",
     name: "Solstice",
-    languages: ["javascript", "javascriptreact"],
+    languages: ["javascript"],
 
     background: "#343128",
     foreground: "#E8E1D0",

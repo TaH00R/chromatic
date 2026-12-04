@@ -1,3 +1,4 @@
+import { copyEditorState } from "../src/studio/clone";
 import {
     performance
 } from "node:perf_hooks";
@@ -108,7 +109,8 @@ const seeds: HexColor[] = [
 const history =
     new EditorHistory<EditorState>(
         initial,
-        100
+        100,
+        copyEditorState
     );
 
 let locked =

@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import { isPaletteOptions } from "./messages";
+import { isVariant } from "../custom/schema";
 
 import type {
     SavedTheme
@@ -47,6 +49,13 @@ export function registerAdvancedCommands(
             )
         );
     }
+
+    context.subscriptions.push(vscode.commands.registerCommand("chromatic.editStudioDraft", async (argument: unknown) => {
+        if (!argument || typeof argument !== "object") throw new Error("Invalid draft");
+        const draft = argument as Record<string, unknown>;
+        if (!isPaletteOptions(draft.options) || !isVariant(draft.variant)) throw new Error("Invalid draft");
+        return editor.openDraft(draft.options, draft.variant);
+    }));
 
     register(
         "chromatic.openAdvancedEditor",

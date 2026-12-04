@@ -9,7 +9,8 @@ export class EditorHistory<T> {
 
     public constructor(
         initial: T,
-        private readonly capacity = 100
+        private readonly capacity = 100,
+        private readonly copy: (value: T) => T = structuredClone
     ) {
         if (
             !Number.isSafeInteger(capacity) ||
@@ -21,13 +22,11 @@ export class EditorHistory<T> {
         }
 
         this.current =
-            structuredClone(initial);
+            this.copy(initial);
     }
 
     public get value(): T {
-        return structuredClone(
-            this.current
-        );
+        return this.copy(this.current);
     }
 
     public get canUndo(): boolean {
@@ -56,11 +55,8 @@ export class EditorHistory<T> {
             return false;
         }
 
-        this.past.push(
-            structuredClone(
-                this.current
-            )
-        );
+        const copied = this.copy(next);
+        this.past.push(this.current);
 
         if (
             this.past.length >
@@ -69,8 +65,7 @@ export class EditorHistory<T> {
             this.past.shift();
         }
 
-        this.current =
-            structuredClone(next);
+        this.current = copied;
 
         this.future = [];
 
@@ -82,11 +77,7 @@ export class EditorHistory<T> {
             return false;
         }
 
-        this.future.push(
-            structuredClone(
-                this.current
-            )
-        );
+        this.future.push(this.current);
 
         this.current =
             this.past.pop()!;
@@ -99,11 +90,7 @@ export class EditorHistory<T> {
             return false;
         }
 
-        this.past.push(
-            structuredClone(
-                this.current
-            )
-        );
+        this.past.push(this.current);
 
         this.current =
             this.future.pop()!;
@@ -113,7 +100,7 @@ export class EditorHistory<T> {
 
     public reset(value: T): void {
         this.current =
-            structuredClone(value);
+            this.copy(value);
 
         this.past = [];
         this.future = [];

@@ -1,3 +1,5 @@
+import { copyEditorState } from "./clone";
+import { copyPalette } from "../custom/clone";
 import * as vscode from "vscode";
 
 import {
@@ -5,8 +7,10 @@ import {
 } from "node:util";
 
 import type {
-    SavedTheme
+    SavedTheme, PaletteOptions
 } from "../custom/types";
+
+import type { Variant } from "../types";
 
 import type {
     ThemeLibrary
@@ -109,10 +113,10 @@ export class AdvancedPanel
             this.createDefault();
 
         this.history =
-            new EditorHistory(initial);
+            new EditorHistory(initial, 100, copyEditorState);
 
         this.checkpoint =
-            structuredClone(initial);
+            copyEditorState(initial);
     }
 
     private createDefault(): EditorState {
@@ -167,7 +171,7 @@ export class AdvancedPanel
         this.history.reset(state);
 
         this.checkpoint =
-            structuredClone(state);
+            copyEditorState(state);
 
         this.editingId = theme?.id;
         this.revision = theme?.revision;
@@ -210,6 +214,24 @@ export class AdvancedPanel
             this.reveal();
 
             await this.sendState();
+        });
+    }
+
+    public openDraft(options: PaletteOptions, variant: Variant): Promise<boolean> {
+        return this.enqueue(async () => {
+            if (this.disposed) return false;
+            if (this.dirty) {
+                const action = await vscode.window.showWarningMessage("Discard unsaved theme changes?", { modal: true }, "Discard");
+                if (action !== "Discard") { this.reveal(); return false; }
+            }
+            const state = createEditorState(options, variant);
+            this.history.reset(state);
+            this.checkpoint = copyEditorState(state);
+            this.editingId = undefined;
+            this.revision = undefined;
+            this.reveal();
+            await this.sendState();
+            return true;
         });
     }
 
@@ -465,13 +487,9 @@ export class AdvancedPanel
         const nextState: EditorState = {
             ...state,
             palette:
-                structuredClone(
-                    saved.palette
-                ),
+                copyPalette(saved.palette),
             baseline: {
-                ...structuredClone(
-                    state.baseline
-                ),
+                ...copyPalette(state.baseline),
                 id: saved.palette.id,
                 name: saved.palette.name
             },
@@ -485,7 +503,7 @@ export class AdvancedPanel
         this.history.reset(nextState);
 
         this.checkpoint =
-            structuredClone(nextState);
+            copyEditorState(nextState);
 
         this.refreshStudio();
 

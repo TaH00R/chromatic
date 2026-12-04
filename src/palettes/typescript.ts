@@ -3,7 +3,7 @@ import type { Palette } from "../types";
 export const typescript: Palette = {
     id: "sapphire",
     name: "Sapphire",
-    languages: ["typescript", "typescriptreact"],
+    languages: ["typescript"],
 
     background: "#293344",
     foreground: "#DCE4F0",

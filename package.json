@@ -1,8 +1,8 @@
 {
     "name": "chromatic-studio",
     "displayName": "CHROMATIC Studio",
-    "description": "33 language-inspired dark themes, a personal theme studio, and automatic language-aware switching.",
-    "version": "1.0.1",
+    "description": "Language-aware themes, file-specific switching, and a personal theme creation studio.",
+    "version": "1.1.0",
     "publisher": "tah00r",
     "icon": "icon.png",
     "main": "./dist/extension.js",
@@ -34,7 +34,7 @@
         "benchmark:library:scaling": "tsx benchmarks/library.bench.ts --scaling",
         "preview:palette": "tsx scripts/preview-palette.ts",
         "export:theme": "tsx scripts/export-theme.ts",
-        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts tests/integration/custom-switching.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --external:./custom-switching.test.js --outdir=dist/test",
+        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts tests/integration/custom-switching.test.ts tests/integration/release.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --external:./custom-switching.test.js --external:./release.test.js --outdir=dist/test",
         "test:integration": "npm run build && npm run build:test && tsx tests/integration/run.ts",
         "check": "npm run typecheck && npm run typecheck:test && npm test && npm run generate && npm run build",
         "check:full": "npm run check && npm run test:integration",
@@ -44,7 +44,12 @@
         "benchmark:editor": "tsx benchmarks/editor.bench.ts",
         "build:release": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js --minify --legal-comments=eof",
         "package:vsix": "npx @vscode/vsce package --no-dependencies",
-        "benchmark:recovery": "tsx benchmarks/recovery.bench.ts"
+        "benchmark:recovery": "tsx benchmarks/recovery.bench.ts",
+        "benchmark:file-rules": "tsx benchmarks/file-rules.bench.ts",
+        "benchmark:transfer": "tsx benchmarks/transfer.bench.ts",
+        "benchmark:file-rules:indexed": "tsx benchmarks/indexed-file-rules.bench.ts",
+        "benchmark:clone": "tsx benchmarks/clone.bench.ts",
+        "benchmark:contrast": "tsx benchmarks/contrast.bench.ts"
     },
     "contributes": {
         "themes": [
@@ -214,6 +219,471 @@
                 "path": "./themes/wisteria-deep-color-theme.json"
             },
             {
+                "label": "CHROMATIC Vellum Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/vellum-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Vellum Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/vellum-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Vellum Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/vellum-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amber Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amber-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amber Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amber-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amber Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amber-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Copper Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/copper-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Copper Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/copper-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Copper Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/copper-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Dune Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/dune-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Dune Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/dune-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Dune Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/dune-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Lagoon Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/lagoon-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Lagoon Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/lagoon-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Lagoon Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/lagoon-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Silver Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/silver-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Silver Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/silver-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Silver Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/silver-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Sage Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/sage-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Sage Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/sage-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Sage Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/sage-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Violet Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/violet-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Violet Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/violet-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Violet Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/violet-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Orchid Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/orchid-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Orchid Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/orchid-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Orchid Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/orchid-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Coral Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/coral-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Coral Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/coral-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Coral Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/coral-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Crimson Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/crimson-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Crimson Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/crimson-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Crimson Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/crimson-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Indigo Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/indigo-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Indigo Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/indigo-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Indigo Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/indigo-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Cobalt Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/cobalt-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Cobalt Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/cobalt-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Cobalt Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/cobalt-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Aurum Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/aurum-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Aurum Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/aurum-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Aurum Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/aurum-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amaranth Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amaranth-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amaranth Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amaranth-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Amaranth Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/amaranth-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Lilac Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/lilac-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Lilac Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/lilac-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Lilac Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/lilac-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Mint Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/mint-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Mint Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/mint-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Mint Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/mint-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Azure Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/azure-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Azure Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/azure-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Azure Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/azure-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Aquamarine Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/aquamarine-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Aquamarine Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/aquamarine-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Aquamarine Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/aquamarine-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ocean Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ocean-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ocean Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ocean-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ocean Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ocean-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Iris Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/iris-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Iris Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/iris-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Iris Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/iris-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Slate Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/slate-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Slate Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/slate-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Slate Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/slate-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Olive Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/olive-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Olive Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/olive-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Olive Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/olive-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ash Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ash-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ash Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ash-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Ash Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/ash-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Turquoise Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/turquoise-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Turquoise Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/turquoise-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Turquoise Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/turquoise-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Frost Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/frost-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Frost Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/frost-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Frost Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/frost-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Jade Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/jade-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Jade Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/jade-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Jade Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/jade-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Salmon Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/salmon-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Salmon Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/salmon-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Salmon Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/salmon-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Rose Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/rose-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Rose Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/rose-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Rose Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/rose-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Magenta Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/magenta-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Magenta Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/magenta-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Magenta Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/magenta-deep-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Steel Mist",
+                "uiTheme": "vs-dark",
+                "path": "./themes/steel-mist-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Steel Dusk",
+                "uiTheme": "vs-dark",
+                "path": "./themes/steel-dusk-color-theme.json"
+            },
+            {
+                "label": "CHROMATIC Steel Deep",
+                "uiTheme": "vs-dark",
+                "path": "./themes/steel-deep-color-theme.json"
+            },
+            {
                 "label": "CHROMATIC Custom",
                 "uiTheme": "vs-dark",
                 "path": "./themes/custom-host-color-theme.json"
@@ -288,6 +758,34 @@
             {
                 "command": "chromatic.recoverSettings",
                 "title": "CHROMATIC: Recover Settings"
+            },
+            {
+                "command": "chromatic.customizeBundled",
+                "title": "CHROMATIC: Customize Bundled Theme"
+            },
+            {
+                "command": "chromatic.importTheme",
+                "title": "CHROMATIC: Import Theme"
+            },
+            {
+                "command": "chromatic.exportTheme",
+                "title": "CHROMATIC: Export Theme"
+            },
+            {
+                "command": "chromatic.assignLanguageGroup",
+                "title": "CHROMATIC: Assign Theme to Language Group"
+            },
+            {
+                "command": "chromatic.togglePin",
+                "title": "CHROMATIC: Toggle Theme Pin"
+            },
+            {
+                "command": "chromatic.addFileRule",
+                "title": "CHROMATIC: Add File Theme Rule"
+            },
+            {
+                "command": "chromatic.excludeFile",
+                "title": "CHROMATIC: Exclude File Pattern"
             }
         ],
         "keybindings": [
@@ -346,7 +844,44 @@
                         "java",
                         "python",
                         "html",
-                        "css"
+                        "css",
+                        "markdown",
+                        "json",
+                        "jsonc",
+                        "yaml",
+                        "toml",
+                        "xml",
+                        "plaintext",
+                        "csv",
+                        "tsv",
+                        "csharp",
+                        "kotlin",
+                        "swift",
+                        "ruby",
+                        "php",
+                        "lua",
+                        "zig",
+                        "elixir",
+                        "haskell",
+                        "shellscript",
+                        "powershell",
+                        "fish",
+                        "dockerfile",
+                        "terraform",
+                        "terraform-vars",
+                        "hcl",
+                        "makefile",
+                        "dotenv",
+                        "ini",
+                        "properties",
+                        "sql",
+                        "vue",
+                        "svelte",
+                        "scss",
+                        "sass",
+                        "less",
+                        "graphql",
+                        "prisma"
                     ],
                     "scope": "application",
                     "description": "Languages that trigger automatic theme switching."
@@ -392,7 +927,38 @@
                             "Ember",
                             "Canopy",
                             "Terracotta",
-                            "Wisteria"
+                            "Wisteria",
+                            "Vellum",
+                            "Amber",
+                            "Copper",
+                            "Dune",
+                            "Lagoon",
+                            "Silver",
+                            "Sage",
+                            "Violet",
+                            "Orchid",
+                            "Coral",
+                            "Crimson",
+                            "Indigo",
+                            "Cobalt",
+                            "Aurum",
+                            "Amaranth",
+                            "Lilac",
+                            "Mint",
+                            "Azure",
+                            "Aquamarine",
+                            "Ocean",
+                            "Iris",
+                            "Slate",
+                            "Olive",
+                            "Ash",
+                            "Turquoise",
+                            "Frost",
+                            "Jade",
+                            "Salmon",
+                            "Rose",
+                            "Magenta",
+                            "Steel"
                         ]
                     },
                     "scope": "application",
@@ -417,14 +983,7 @@
                     "items": {
                         "type": "string"
                     },
-                    "default": [
-                        "json",
-                        "jsonc",
-                        "markdown",
-                        "plaintext",
-                        "yaml",
-                        "toml"
-                    ],
+                    "default": [],
                     "scope": "application",
                     "description": "Languages that should not trigger theme changes."
                 },
@@ -433,6 +992,57 @@
                     "default": true,
                     "scope": "application",
                     "description": "Show the CHROMATIC status bar indicator."
+                },
+                "chromatic.fileRules": {
+                    "type": "array",
+                    "default": [],
+                    "scope": "application",
+                    "description": "Custom theme rules in filename, glob, then extension priority. First matching rule of each kind wins.",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "kind",
+                            "pattern",
+                            "themeId"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "kind": {
+                                "type": "string",
+                                "enum": [
+                                    "filename",
+                                    "glob",
+                                    "extension"
+                                ]
+                            },
+                            "pattern": {
+                                "type": "string",
+                                "maxLength": 512
+                            },
+                            "themeId": {
+                                "type": "string",
+                                "pattern": "^custom-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            },
+                            "variant": {
+                                "type": "string",
+                                "enum": [
+                                    "Mist",
+                                    "Dusk",
+                                    "Deep"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "chromatic.excludeFiles": {
+                    "type": "array",
+                    "default": [],
+                    "scope": "application",
+                    "items": {
+                        "type": "string",
+                        "maxLength": 512
+                    },
+                    "description": "Workspace-relative case-sensitive glob patterns excluded from switching."
                 }
             }
         }

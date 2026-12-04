@@ -1,3 +1,4 @@
+import { copySavedTheme } from "./clone";
 
 import type { Variant } from "../types";
 
@@ -209,7 +210,7 @@ export function decodeSnapshot(
         }
 
         ids.add(theme.id);
-        themes.push(structuredClone(theme));
+        themes.push(copySavedTheme(theme));
     }
 
     return {

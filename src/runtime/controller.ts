@@ -1,3 +1,4 @@
+import { FileRuleIndex } from "./file-rules";
 import * as vscode from "vscode";
 
 import { getConfiguration } from "./config";
@@ -28,6 +29,48 @@ export class ThemeController implements vscode.Disposable {
     private disposed = false;
     private applyingTheme = false;
     private suspended = false;
+    private pinned = false;
+    private ruleIndex: FileRuleIndex | undefined;
+    private cachedConfig: ReturnType<typeof getConfiguration> | undefined;
+    private cachedAssignments: ReturnType<typeof readCustomAssignments> | undefined;
+
+    private invalidateConfiguration(): void {
+        this.ruleIndex = undefined;
+        this.cachedConfig = undefined;
+        this.cachedAssignments = undefined;
+    }
+
+    private configuration(): ReturnType<typeof getConfiguration> {
+        return this.cachedConfig ??= getConfiguration();
+    }
+
+    private assignments(): ReturnType<typeof readCustomAssignments> {
+        return this.cachedAssignments ??= readCustomAssignments();
+    }
+    private readonly ruleSubscriptions = [
+        vscode.workspace.onDidChangeConfiguration(event => {
+            if (event.affectsConfiguration("chromatic")) this.invalidateConfiguration();
+        }),
+        vscode.workspace.onDidChangeWorkspaceFolders(() => { this.invalidateConfiguration(); })
+    ];
+
+    private getRuleIndex(): FileRuleIndex {
+        if (!this.ruleIndex) {
+            const settings = vscode.workspace.getConfiguration("chromatic");
+            this.ruleIndex = new FileRuleIndex(settings.get<unknown>("fileRules", []), settings.get<unknown>("excludeFiles", []));
+        }
+        return this.ruleIndex;
+    }
+
+    public get isPinned(): boolean { return this.pinned; }
+
+    public setPinned(value: boolean): void {
+        this.pinned = value;
+        this.generation++;
+        this.requested = false;
+        this.cancelTimer();
+        if (!value) this.schedule(true);
+    }
     private generation = 0;
 
     private readonly output =
@@ -72,6 +115,7 @@ export class ThemeController implements vscode.Disposable {
         return (
             !this.disposed &&
             !this.suspended &&
+            !this.pinned &&
             !this.applicator?.recoveryError &&
             (
                 !this.requireWindowFocus ||
@@ -100,7 +144,7 @@ export class ThemeController implements vscode.Disposable {
         this.generation++;
         this.cancelTimer();
 
-        const config = getConfiguration();
+        const config = this.configuration();
 
         if (
             !config.enabled ||
@@ -184,7 +228,7 @@ export class ThemeController implements vscode.Disposable {
     private async applyCurrentTheme(
         generation: number
     ): Promise<void> {
-        const config = getConfiguration();
+        const config = this.configuration();
 
         if (
             !config.enabled ||
@@ -205,11 +249,16 @@ export class ThemeController implements vscode.Disposable {
 
         const start = performance.now();
 
-        const selection =
+        const index = this.getRuleIndex();
+        const path = vscode.workspace.asRelativePath(editor.document.uri, false).replace(/\\/g, "/");
+        if (config.ignoreLanguages.includes(language) || index.isExcluded(path)) return;
+        const rule = index.resolve(path);
+        const ruleTheme = rule && this.applicator && this.library ? await this.library.get(rule.themeId) : undefined;
+        const selection = ruleTheme && rule ? { kind: "custom" as const, language, theme: ruleTheme, variant: rule.variant ?? ruleTheme.preferredVariant } :
             await resolveThemeSelection(
                 language,
                 config,
-                readCustomAssignments(),
+                this.assignments(),
                 this.applicator
                     ? this.library
                     : undefined
@@ -326,6 +375,8 @@ export class ThemeController implements vscode.Disposable {
         this.generation++;
 
         this.cancelTimer();
+        for (const subscription of this.ruleSubscriptions) subscription.dispose();
+        this.invalidateConfiguration();
         this.output.dispose();
     }
 }

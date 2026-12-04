@@ -1,3 +1,4 @@
+import { copyWorkbenchColors, copyTextMateRules, copySemanticRules } from "./theme-copy";
 
 import type {
     Palette,
@@ -84,22 +85,20 @@ export function createRuntimeCustomizations(
 
     return {
         "workbench.colorCustomizations": {
-            [scope]: structuredClone(theme.colors)
+            [scope]: copyWorkbenchColors(theme.colors)
         },
 
         "editor.tokenColorCustomizations": {
             [scope]: {
                 textMateRules:
-                    structuredClone(theme.tokenColors)
+                    copyTextMateRules(theme.tokenColors)
             }
         },
 
         "editor.semanticTokenColorCustomizations": {
             [scope]: {
                 enabled: theme.semanticHighlighting,
-                rules: structuredClone(
-                    theme.semanticTokenColors
-                )
+                rules: copySemanticRules(theme.semanticTokenColors)
             }
         }
     };

@@ -1,3 +1,4 @@
+import { registerReleaseCommands } from "./runtime/release-commands";
 import * as vscode from "vscode";
 import { join } from "node:path";
 import { RuntimeOwnership } from "./runtime/ownership";
@@ -70,7 +71,11 @@ export async function activate(
         vscode.ExtensionMode.Test;
 
     try {
-        ownership = await RuntimeOwnership.acquire();
+        ownership = await RuntimeOwnership.acquire(
+    context.extensionMode === vscode.ExtensionMode.Test
+        ? 0
+        : undefined
+);
     } catch (error) {
         const reason = (error as NodeJS.ErrnoException).code === "EADDRINUSE"
             ? "Another CHROMATIC window or application owns the local coordination port. Close the owning window and reload this window. Bundled themes remain available."
@@ -164,6 +169,8 @@ export async function activate(
             statusBar.update();
         })
     );
+
+    registerReleaseCommands(context, library, controller, () => studio.refresh());
 
     registerCommands(
         context,

@@ -1,5 +1,5 @@
 
-import type { Variant } from "../types";
+import type { Palette, Variant } from "../types";
 
 import type {
     PaletteOptions
@@ -15,7 +15,7 @@ import {
 } from "../core/palette-builder";
 
 import {
-    generateVariants
+    generateVariant, generateVariants, variants as variantDefinitions
 } from "../core/variants";
 
 import {
@@ -24,7 +24,7 @@ import {
 } from "../core/contrast";
 
 import {
-    syntaxRoles
+    syntaxRoles, assertValidPalette
 } from "../custom/validator";
 
 const variants: Variant[] = [
@@ -48,7 +48,7 @@ export function createStudioPreview(
     }
 
     const palette =
-        generateVariants(base)[index];
+        generateVariant(base, variantDefinitions[index]);
 
     const contrast: ContrastEntry[] = [];
 
@@ -109,4 +109,8 @@ export function createStudioPreview(
             entry => entry.passed
         )
     };
+}
+
+export function assertStudioVariants(palette: Palette): void {
+    for (const variant of generateVariants(palette)) assertValidPalette(variant);
 }

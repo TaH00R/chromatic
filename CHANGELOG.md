@@ -1,3 +1,10 @@
+## 1.1.0 (development)
+
+- Expanded palette registry to 42 families.
+- Added bundled palette cloning, native theme interchange and dark VS Code palette import/export.
+- Added installed-language discovery, group assignments, file rules, exclusions and session pinning.
+- Added Studio entry points for new features.
+
 # Changelog
 
 ## 1.0.0 — release candidate

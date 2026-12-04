@@ -18,10 +18,21 @@ export function parseColor(color: HexColor) {
     return result;
 }
 
+const lightnessCache = new Map<string, HexColor>();
+const lightnessCapacity = 2048;
+const lightnessOrder: (string | undefined)[] = new Array(lightnessCapacity);
+let lightnessCursor = 0;
+
 export function adjustLightness(
     color: HexColor,
     amount: number
 ): HexColor {
+    const cacheable = typeof color === "string" && color.length === 7 && Number.isFinite(amount);
+    const key = cacheable ? `${color}:${amount}` : undefined;
+    if (key !== undefined) {
+        const cached = lightnessCache.get(key);
+        if (cached !== undefined) return cached;
+    }
     const parsed = parseColor(color);
 
     const adjusted = {
@@ -29,9 +40,15 @@ export function adjustLightness(
         l: Math.max(0, Math.min(1, parsed.l + amount))
     };
 
-    return formatHex(
-        clampChroma(adjusted, "oklch")
-    ) as HexColor;
+    const result = formatHex(clampChroma(adjusted, "oklch")) as HexColor;
+    if (key !== undefined) {
+        const oldest = lightnessOrder[lightnessCursor];
+        if (oldest !== undefined) lightnessCache.delete(oldest);
+        lightnessOrder[lightnessCursor] = key;
+        lightnessCursor = (lightnessCursor + 1) % lightnessCapacity;
+        lightnessCache.set(key, result);
+    }
+    return result;
 }
 
 export function adjustChroma(

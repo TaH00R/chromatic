@@ -12,6 +12,8 @@ import { python } from "./python";
 import { html } from "./html";
 import { css } from "./css";
 
+import { expandedPalettes } from "./expanded";
+
 export const palettes: Palette[] = [
     go,
     rust,
@@ -23,5 +25,6 @@ export const palettes: Palette[] = [
     java,
     python,
     html,
-    css
+    css,
+    ...expandedPalettes
 ];

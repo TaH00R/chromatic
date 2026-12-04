@@ -1,3 +1,5 @@
+import { copyRuntimeCustomizations } from "../core/theme-copy";
+import { copyPalette } from "../custom/clone";
 import { isDeepStrictEqual } from "node:util";
 
 import type {
@@ -66,9 +68,7 @@ export class CompilationCache {
             this.entries.delete(key);
             this.entries.set(key, cached);
 
-            return structuredClone(
-                cached.customizations
-            );
+            return copyRuntimeCustomizations(cached.customizations);
         }
 
         const compiled =
@@ -83,9 +83,9 @@ export class CompilationCache {
 
         this.entries.set(key, {
             palette:
-                structuredClone(theme.palette),
+                copyPalette(theme.palette),
             customizations:
-                structuredClone(customizations)
+                copyRuntimeCustomizations(customizations)
         });
 
         while (

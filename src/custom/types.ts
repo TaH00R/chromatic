@@ -61,6 +61,8 @@ export interface UpdateThemeOptions {
 }
 
 export interface ThemeQuery {
+    offset?: number;
+    limit?: number;
     search?: string;
     language?: string;
     favoritesOnly?: boolean;

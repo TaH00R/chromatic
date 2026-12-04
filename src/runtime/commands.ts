@@ -90,15 +90,13 @@ export function registerCommands(
         async () => {
             const config = getConfiguration();
 
-            const choices = palettes.flatMap(palette =>
-                palette.languages.map(language => ({
+            const choices = [...new Set([...palettes.flatMap(p => p.languages), ...await vscode.languages.getLanguages()])].map(language => ({
                     label: languageLabels[language] ?? language,
-                    description: palette.name,
+                    description: palettes.find(p => p.languages.includes(language))?.name ?? "Installed language",
                     detail: language,
                     picked: config.enabledLanguages.includes(language),
                     language
-                }))
-            );
+                }));
 
             const selected = await vscode.window.showQuickPick(
                 choices,

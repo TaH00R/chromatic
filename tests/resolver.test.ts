@@ -26,14 +26,7 @@ function createConfig(
         ),
         languageThemes: {},
         languageVariants: {},
-        ignoreLanguages: [
-            "json",
-            "jsonc",
-            "markdown",
-            "plaintext",
-            "yaml",
-            "toml"
-        ],
+        ignoreLanguages: [],
         showStatusBar: true,
         ...overrides
     };
@@ -256,6 +249,31 @@ test("React language modes can be enabled independently", () => {
 
     assert.equal(
         resolveTheme("javascriptreact", config)?.label,
-        "CHROMATIC Solstice Dusk"
+        "CHROMATIC Frost Dusk"
     );
 });
+
+for (const language of [
+    "markdown",
+    "json",
+    "jsonc",
+    "yaml",
+    "toml",
+    "plaintext"
+]) {
+    test(`${language} respects explicit exclusions`, () => {
+        const config = createConfig({
+            ignoreLanguages: [language]
+        });
+
+        assert.equal(
+            isLanguageEnabled(language, config),
+            false
+        );
+
+        assert.equal(
+            resolveTheme(language, config),
+            undefined
+        );
+    });
+}

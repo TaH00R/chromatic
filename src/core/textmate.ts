@@ -4,6 +4,10 @@ export function generateTextMate(palette: Palette) {
   const s = palette.syntax;
 
   return [
+    { name: "Markdown headings", scope: ["markup.heading.markdown", "entity.name.section.markdown"], settings: { foreground: s.keyword, fontStyle: "bold" } },
+    { name: "Markdown links", scope: ["markup.underline.link.markdown", "string.other.link.title.markdown"], settings: { foreground: s.function } },
+    { name: "Markdown inline code", scope: ["markup.inline.raw.markdown"], settings: { foreground: s.string } },
+    { name: "Data keys", scope: ["support.type.property-name.json", "support.type.property-name.json.comments", "entity.name.tag.yaml", "variable.key.toml"], settings: { foreground: s.property } },
     {
       name: "Comments",
       scope: ["comment", "punctuation.definition.comment"],
