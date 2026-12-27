@@ -4,6 +4,12 @@ import { join } from "node:path";
 import { RuntimeOwnership } from "./runtime/ownership";
 import { FileRecoveryStorage, RecoveryJournal, SessionJournals } from "./runtime/recovery";
 
+import { AdaptiveCoordinator } from "./runtime/context/coordinator";
+import { MotionCoordinator } from "./runtime/motion/coordinator";
+import { registerAdaptiveCommands } from "./runtime/adaptive-commands";
+import { nativeIdentity } from "./runtime/switch-events";
+import { AdaptiveStudio } from "./studio/adaptive-host";
+
 import {
     ThemeController
 } from "./runtime/controller";
@@ -128,18 +134,27 @@ export async function activate(
 
     const library = new ThemeLibrary(new MementoStorage(context.globalState));
 
+    const adaptive = new AdaptiveCoordinator();
+
     const controller =
         new ThemeController(
             requireWindowFocus,
             library,
-            applicator
+            applicator,
+            adaptive
         );
+
+    const colorTheme = () => vscode.workspace.getConfiguration("workbench").get<string>("colorTheme", "");
+    controller.events.observe(nativeIdentity(colorTheme()));
+
+    const motion = new MotionCoordinator(controller.events, requireWindowFocus);
 
     runtime = { controller, applicator };
 
     const statusBar =
         new ChromaticStatusBar(
-            applicator
+            applicator,
+            () => controller.isPinned ? "Pinned" : controller.lastDecision?.reason
         );
 
     const studio =
@@ -147,8 +162,12 @@ export async function activate(
             context,
             library,
             applicator,
-            controller
+            controller,
+            new AdaptiveStudio(library, controller, adaptive, motion)
         );
+
+    controller.onDidDecide(() => statusBar.update());
+    motion.onDidPlan((event, planned) => studio.present(event, planned));
 
     const advanced =
         new AdvancedPanel(
@@ -160,17 +179,22 @@ export async function activate(
         );
 
     context.subscriptions.push(
+        motion,
         controller,
+        adaptive,
         statusBar,
         studio,
         advanced,
 
         applicator.onDidChange(() => {
+            if (applicator.recoveryError) controller.events.interrupt();
             statusBar.update();
         })
     );
 
     registerReleaseCommands(context, library, controller, () => studio.refresh());
+
+    registerAdaptiveCommands(context, controller, motion, (tab, replay) => studio.open(tab, replay));
 
     registerCommands(
         context,
@@ -289,8 +313,11 @@ export async function activate(
                         !controller.isSuspended &&
                         !controller.isApplyingTheme &&
                         !applicator.isApplying &&
-                        !applicator.recoveryError
+                        !applicator.recoveryError &&
+                        !controller.isProfileTheme(colorTheme())
                     ) {
+                        controller.events.observe(nativeIdentity(colorTheme()));
+
                         try {
                             await rememberManualVariant(
                                 requireWindowFocus
@@ -319,12 +346,13 @@ export async function activate(
             ).toFixed(2)
         }ms`
     );
-    if (context.extensionMode === vscode.ExtensionMode.Test) return { library, applicator, controller };
+    if (context.extensionMode === vscode.ExtensionMode.Test) return { library, applicator, controller, adaptive, motion, studio };
 
 }
 
 export async function deactivate(): Promise<void> {
     if (runtime) {
+        runtime.controller.events.interrupt();
         await runtime.controller.suspend();
         runtime.controller.dispose();
         await runtime.applicator.close();

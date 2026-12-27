@@ -329,6 +329,8 @@
         $("overviewView").hidden = tab !== "overview";
         $("compareView").hidden = tab !== "compare";
         $("automationView").hidden = tab !== "automation";
+        $("profilesView").hidden = tab !== "profiles";
+        $("motionView").hidden = tab !== "motion";
         $("catalogView").hidden = tab !== "catalog";
         if (tab === "catalog") requestCatalog();
 
@@ -368,6 +370,7 @@
 
         if (tab === "compare") renderComparison();
         persistState();
+        document.dispatchEvent(new CustomEvent("chromatic:tab", { detail: tab }));
     }
 
     function updateControls() {
@@ -1118,7 +1121,7 @@
 
     function renderWorkspace(message) {
         $("overviewActive").textContent = message.active;
-        $("overviewMode").textContent = `${message.automatic ? "Automatic switching on" : "Automatic switching off"}${message.pinned ? " · Pinned" : ""}`;
+        $("overviewMode").textContent = `${message.automatic ? "Automatic switching on" : "Automatic switching off"}${message.adaptive ? " · Adaptive" : ""}${message.pinned ? " · Pinned" : ""}${message.reason ? ` · ${message.reason}` : ""}`;
         $("overviewCount").textContent = String(message.count);
         const titles = { fileRules: "File rules", excludeFiles: "File exclusions", ignoreLanguages: "Language exclusions" };
         const sections = message.sections.map(section => {
@@ -1324,7 +1327,7 @@
             }
         }
         selectTab(
-            ["overview", "create", "library", "assignments", "catalog", "compare", "automation"]
+            ["overview", "create", "library", "assignments", "catalog", "compare", "automation", "profiles", "motion"]
                 .includes(saved.tab)
                 ? saved.tab
                 : "overview"
@@ -1684,6 +1687,9 @@
             }
         }
     );
+
+    // Shared with motion.js and adaptive.js, which load after this file.
+    window.chromaticStudio = { $, element, send, mutate, makeButton, isHex, samples, notify, selectTab, currentTab: () => state.tab };
 
     send({ type: "ready" });
     restoreState();

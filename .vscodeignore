@@ -20,3 +20,8 @@ tsconfig*.json
 ARCHITECTURE.md
 RELEASE.md
 RELEASE-VALIDATION.md
+CHROMATIC_V*.md
+DEVELOPMENT_PROGRESS.md
+RELEASE_NOTES*.md
+docs/**
+*.test.backup.ts

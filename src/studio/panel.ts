@@ -56,6 +56,12 @@ import {
     createStudioHTML
 } from "./html";
 
+import { committedMessage, previewOf } from "./adaptive-host";
+import type { AdaptiveStudio } from "./adaptive-host";
+import { isAdaptiveRequest } from "./adaptive-messages";
+import { customIdentity, nativeIdentity } from "../runtime/switch-events";
+import type { CommittedThemeSwitch } from "../runtime/switch-events";
+import type { PlannedMotion } from "../runtime/motion/coordinator";
 import { getBundledPalette, getCatalogPage } from "./catalog";
 import { collectionPage, automationRows, removeAutomationEntry, moveAutomationEntry, replaceAutomationEntry, assertAutomationEntry } from "./workspace";
 import type { CollectionQuery, AutomationKey, CollectionPage } from "./workspace";
@@ -71,6 +77,7 @@ export class StudioPanel implements vscode.Disposable {
         vscode.WebviewPanel | undefined;
 
     private collectionQuery: CollectionQuery = { query: "", favorites: false, sort: "updated", descending: true, page: 0 };
+    private navigation: Extract<StudioResponse, { type: "navigate" }> | undefined;
     private collectionRequest = 0;
     private refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -88,14 +95,30 @@ export class StudioPanel implements vscode.Disposable {
             ThemeApplicator,
 
         private readonly controller:
-            ThemeController
+            ThemeController,
+
+        private readonly adaptive:
+            AdaptiveStudio
     ) {}
 
-    public open(): void {
+    /** Shows a committed switch in an already visible Studio. */
+    public present(event: CommittedThemeSwitch, motion: PlannedMotion): void {
+        const panel = this.panel;
+        if (!panel?.visible) return;
+        const message = committedMessage(event, motion);
+        if (message) void this.post(panel, message);
+    }
+
+    public open(tab?: string, replay = false): void {
+        this.navigation = tab ? { type: "navigate", tab, replay } : undefined;
         if (this.panel) {
+            const wasVisible = this.panel.visible;
             this.panel.reveal(
                 vscode.ViewColumn.One
             );
+
+            // A hidden webview is rebuilt when revealed and asks again through "ready".
+            if (wasVisible) this.sendNavigation(this.panel);
 
             return;
         }
@@ -162,6 +185,12 @@ export class StudioPanel implements vscode.Disposable {
                 panel.webview,
                 this.context.extensionUri
             );
+    }
+
+    private sendNavigation(panel: vscode.WebviewPanel): void {
+        if (!this.navigation) return;
+        void this.post(panel, this.navigation);
+        this.navigation = undefined;
     }
 
     public refresh(): void {
@@ -318,7 +347,10 @@ export class StudioPanel implements vscode.Disposable {
         });
         const active = this.applicator.activeTheme;
         const label = vscode.workspace.getConfiguration("workbench").get<string>("colorTheme", "Unknown");
-        await this.post(panel, { type: "workspace", active: active && label === CUSTOM_THEME_LABEL ? `${active.name} · ${active.variant}` : label, pinned: this.controller.isPinned, automatic, count: themes.length, sections });
+        const custom = active && label === CUSTOM_THEME_LABEL ? await this.library.get(active.id) : undefined;
+        const activeTheme = previewOf(custom && active ? customIdentity(custom, active.variant) : nativeIdentity(label));
+        const adaptive = automatic && config.get<boolean>("adapt.enabled", false);
+        await this.post(panel, { type: "workspace", adaptive, reason: automatic && !this.controller.isPinned ? this.controller.lastDecision?.reason : undefined, activeTheme, active: active && label === CUSTOM_THEME_LABEL ? `${active.name} · ${active.variant}` : label, pinned: this.controller.isPinned, automatic, count: themes.length, sections });
     }
 
     private async requireTheme(
@@ -368,6 +400,13 @@ export class StudioPanel implements vscode.Disposable {
             { type: "preview" | "catalog" }
         >
     ): Promise<void> {
+        if (isAdaptiveRequest(message)) {
+            const { responses, done } = await this.adaptive.handle(message);
+            for (const response of responses) await this.post(panel, response);
+            if (done) await this.post(panel, { type: "success", message: done });
+            return;
+        }
+
         switch (message.type) {
             case "collection": {
                 this.collectionQuery = message;
@@ -476,6 +515,7 @@ export class StudioPanel implements vscode.Disposable {
                 this.collectionRequest = 0;
                 this.collectionQuery = { query: "", favorites: false, sort: "updated", descending: true, page: 0 };
                 await this.sendLibrary(panel);
+                this.sendNavigation(panel);
                 break;
             case "list": {
                 await this.sendLibrary(panel);

@@ -49,9 +49,9 @@ function normalize(path: string): string {
   return path.includes("\\") ? path.replace(/\\/g, "/") : path;
 }
 
-type CompiledGlob = { pattern: string; literals: string[] };
+export type CompiledGlob = { pattern: string; literals: string[] };
 
-function compileGlob(pattern: string): CompiledGlob {
+export function compileGlob(pattern: string): CompiledGlob {
   const normalized = normalize(pattern);
   return {
     pattern: normalized,
@@ -62,7 +62,7 @@ function compileGlob(pattern: string): CompiledGlob {
   };
 }
 
-function matches(glob: CompiledGlob, path: string): boolean {
+export function matches(glob: CompiledGlob, path: string): boolean {
   if (!glob.pattern || glob.pattern.length > 512 || path.length > 4096)
     return false;
   for (const literal of glob.literals)

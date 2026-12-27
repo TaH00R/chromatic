@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 export function createStudioHTML(
     webview: vscode.Webview,
@@ -16,6 +17,11 @@ export function createStudioHTML(
             "studio.js"
         )
     );
+
+    const media = (name: string) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "media", "studio", name));
+
+    // Static markup, read only when Studio opens to keep it out of the activation bundle.
+    const adaptViews = readFileSync(vscode.Uri.joinPath(extensionUri, "media", "studio", "adapt.html").fsPath, "utf8");
 
     const stylesheet = webview.asWebviewUri(
         vscode.Uri.joinPath(
@@ -43,6 +49,7 @@ export function createStudioHTML(
     <title>CHROMATIC Studio</title>
 
     <link rel="stylesheet" href="${stylesheet}">
+    <link rel="stylesheet" href="${media("adapt.css")}">
     <style id="previewStyles" nonce="${nonce}"></style>
 </head>
 
@@ -98,6 +105,8 @@ export function createStudioHTML(
 
             <button class="nav-button" data-tab="compare" aria-pressed="false">Compare</button>
             <button class="nav-button" data-tab="automation" aria-pressed="false">File rules &amp; exclusions</button>
+            <button class="nav-button" data-tab="profiles" aria-pressed="false">Adaptive Profiles</button>
+            <button class="nav-button" data-tab="motion" aria-pressed="false">Motion</button>
         </nav>
 
         <div id="notification"
@@ -110,7 +119,7 @@ export function createStudioHTML(
         <section id="overviewView" hidden>
             <div class="section-heading"><div><p class="eyebrow">WORKSPACE / OVERVIEW</p><h2>Make your editor yours.</h2><p class="muted">Your themes, your code, your workflow.</p></div></div>
             <div class="overview-grid">
-                <article class="surface overview-stat"><span class="muted">Active theme</span><h3 id="overviewActive">Loading…</h3><p id="overviewMode" class="muted">Checking automatic switching</p></article>
+                <article class="surface overview-stat"><span class="muted">Active theme</span><h3 id="overviewActive">Loading…</h3><p id="overviewMode" class="muted">Checking automatic switching</p><div id="overviewStage" class="stage stage-mini" aria-hidden="true" hidden></div></article>
                 <article class="surface overview-stat"><span class="muted">Bundled families</span><strong>42</strong><p class="muted">126 variants to explore</p></article>
                 <article class="surface overview-stat"><span class="muted">Personal collection</span><strong id="overviewCount">—</strong><p class="muted">Saved custom themes</p></article>
             </div>
@@ -118,6 +127,8 @@ export function createStudioHTML(
                 <button class="surface quick-link" data-go="catalog"><strong>Explore bundled themes</strong><span class="muted">Browse palettes and compare variants</span></button>
                 <button class="surface quick-link" data-go="create"><strong>Create a theme</strong><span class="muted">Generate a palette and refine every colour</span></button>
                 <button class="surface quick-link" data-go="library"><strong>My collection</strong><span class="muted">Organize, import and export saved themes</span></button>
+                <button class="surface quick-link" data-go="profiles"><strong>Adaptive profiles</strong><span class="muted">Choose themes by project, branch, time and activity</span></button>
+                <button class="surface quick-link" data-go="motion"><strong>Motion</strong><span class="muted">Pick and preview a theme transition</span></button>
                 <button class="surface quick-link" data-go="assignments"><strong>Language automation</strong><span class="muted">Configure switching for your languages</span></button>
             </div>
         </section>
@@ -524,6 +535,7 @@ export function createStudioHTML(
 
         </section>
 
+        ${adaptViews}
         <footer class="footer">
             <span>CHROMATIC STUDIO</span>
             <span>Local. Personal. Yours.</span>
@@ -534,6 +546,8 @@ export function createStudioHTML(
     <script nonce="${nonce}"
             src="${script}">
     </script>
+    <script nonce="${nonce}" src="${media("motion.js")}"></script>
+    <script nonce="${nonce}" src="${media("adaptive.js")}"></script>
 </body>
 </html>`;
 }

@@ -8,8 +8,25 @@ import {
 } from "./assignment-config";
 
 import {
-    resolveThemeSelection
-} from "./unified-resolver";
+    resolveTarget,
+    selectionName
+} from "./target-resolver";
+
+import type {
+    AdaptiveInput,
+    ResolutionTrace,
+    ResolvedTarget
+} from "./target-resolver";
+
+import {
+    SwitchEvents,
+    customIdentity,
+    nativeIdentity
+} from "./switch-events";
+
+import type {
+    AdaptiveCoordinator
+} from "./context/coordinator";
 
 import type {
     ThemeLookup
@@ -18,6 +35,25 @@ import type {
 import type {
     ThemeApplicator
 } from "./applicator";
+
+export interface ThemeDecision {
+    /** Theme the rules select, absent when switching is skipped. */
+    target?: string;
+    source: ResolvedTarget["source"];
+    reason: string;
+    profileId?: string;
+}
+
+export interface ThemeExplanation extends ThemeDecision {
+    trace: ResolutionTrace;
+}
+
+export interface ExplainRequest {
+    language: string;
+    path: string;
+    /** Replaces the real adaptive context, and applies profiles even while adaptive mode is off. */
+    adaptive?: AdaptiveInput;
+}
 
 export class ThemeController implements vscode.Disposable {
     private timer:
@@ -51,8 +87,63 @@ export class ThemeController implements vscode.Disposable {
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration("chromatic")) this.invalidateConfiguration();
         }),
-        vscode.workspace.onDidChangeWorkspaceFolders(() => { this.invalidateConfiguration(); })
+        vscode.workspace.onDidChangeWorkspaceFolders(() => { this.invalidateConfiguration(); }),
+        vscode.window.onDidChangeActiveTextEditor(editor => {
+            if (editor) this.recentDocument = editor.document;
+        })
     ];
+
+    /** Successful theme changes, for effects and status only. */
+    public readonly events = new SwitchEvents();
+    private recentDocument: vscode.TextDocument | undefined;
+    private decision: ThemeDecision | undefined;
+    private decisionListener: () => void = () => {};
+    private profileLabel: string | undefined;
+
+    /** The most recent automatic resolution. */
+    public get lastDecision(): ThemeDecision | undefined { return this.decision; }
+
+    public onDidDecide(listener: () => void): void { this.decisionListener = listener; }
+
+    /**
+     * True when a bundled theme was selected by an adaptive profile. Its variant must not be
+     * remembered as the user's own preference if the settings event arrives late.
+     */
+    public isProfileTheme(label: string | undefined): boolean {
+        if (label !== this.profileLabel) this.profileLabel = undefined;
+        return this.profileLabel !== undefined;
+    }
+
+    /** The active document, or the last one while a webview such as Studio has focus. */
+    public get contextDocument(): vscode.TextDocument | undefined {
+        const active = vscode.window.activeTextEditor?.document;
+        return active ?? (this.recentDocument?.isClosed ? undefined : this.recentDocument);
+    }
+
+    private relativePath(uri: vscode.Uri): string {
+        return vscode.workspace.asRelativePath(uri, false).replace(/\\/g, "/");
+    }
+
+    /** Resolves without applying anything or writing settings. */
+    public async explain(request?: ExplainRequest): Promise<ThemeExplanation | undefined> {
+        const document = this.contextDocument;
+        if (!request && !document) return undefined;
+        const trace: ResolutionTrace = { steps: [], omitted: 0 };
+        const result = await resolveTarget({
+            language: request?.language ?? document!.languageId,
+            path: request?.path ?? this.relativePath(document!.uri),
+            config: { ...this.configuration(), enabled: true },
+            assignments: this.assignments(),
+            rules: this.getRuleIndex(),
+            library: this.applicator ? this.library : undefined,
+            adaptive: request ? request.adaptive : this.adaptive?.input(document!)
+        }, trace);
+        return { ...this.describe(result), trace };
+    }
+
+    private describe({ selection, source, reason, profileId }: ResolvedTarget): ThemeDecision {
+        return { target: selection && selectionName(selection), source, reason, profileId };
+    }
 
     private getRuleIndex(): FileRuleIndex {
         if (!this.ruleIndex) {
@@ -69,7 +160,8 @@ export class ThemeController implements vscode.Disposable {
         this.generation++;
         this.requested = false;
         this.cancelTimer();
-        if (!value) this.schedule(true);
+        if (value) this.events.interrupt();
+        else this.schedule(true);
     }
     private generation = 0;
 
@@ -79,8 +171,12 @@ export class ThemeController implements vscode.Disposable {
     public constructor(
         private readonly requireWindowFocus = true,
         private readonly library?: ThemeLookup,
-        private readonly applicator?: ThemeApplicator
-    ) {}
+        private readonly applicator?: ThemeApplicator,
+        private readonly adaptive?: AdaptiveCoordinator
+    ) {
+        this.recentDocument = vscode.window.activeTextEditor?.document;
+        adaptive?.onDidChange(() => this.schedule(true));
+    }
 
     public get isApplyingTheme(): boolean {
         return this.applyingTheme;
@@ -96,6 +192,7 @@ export class ThemeController implements vscode.Disposable {
         this.generation++;
 
         this.cancelTimer();
+        this.events.interrupt();
 
         if (this.running) {
             await this.running;
@@ -249,20 +346,22 @@ export class ThemeController implements vscode.Disposable {
 
         const start = performance.now();
 
-        const index = this.getRuleIndex();
-        const path = vscode.workspace.asRelativePath(editor.document.uri, false).replace(/\\/g, "/");
-        if (config.ignoreLanguages.includes(language) || index.isExcluded(path)) return;
-        const rule = index.resolve(path);
-        const ruleTheme = rule && this.applicator && this.library ? await this.library.get(rule.themeId) : undefined;
-        const selection = ruleTheme && rule ? { kind: "custom" as const, language, theme: ruleTheme, variant: rule.variant ?? ruleTheme.preferredVariant } :
-            await resolveThemeSelection(
-                language,
-                config,
-                this.assignments(),
-                this.applicator
-                    ? this.library
-                    : undefined
-            );
+        const result = await resolveTarget({
+            language,
+            path: this.relativePath(editor.document.uri),
+            config,
+            assignments: this.assignments(),
+            rules: this.getRuleIndex(),
+            library: this.applicator ? this.library : undefined,
+            adaptive: this.adaptive?.input(editor.document)
+        });
+        const { selection } = result;
+
+        if (generation === this.generation) {
+            const changed = this.decision?.reason !== result.reason;
+            this.decision = this.describe(result);
+            if (changed) this.decisionListener();
+        }
 
         if (
             !selection ||
@@ -272,6 +371,7 @@ export class ThemeController implements vscode.Disposable {
         }
 
         this.applyingTheme = true;
+        let withdraw = () => {};
 
         try {
             if (selection.kind === "custom") {
@@ -279,29 +379,41 @@ export class ThemeController implements vscode.Disposable {
                     return;
                 }
 
-                const result =
+                withdraw = this.events.prepare(customIdentity(selection.theme, selection.variant), "automatic", editor);
+
+                const applied =
                     await this.applicator.apply(
                         selection.theme,
                         selection.variant
                     );
 
+                if (applied.writes > 0) {
+                    this.announce(customIdentity(selection.theme, selection.variant), editor);
+                }
+
                 if (
                     !this.disposed &&
-                    result.writes > 0
+                    applied.writes > 0
                 ) {
                     const elapsed =
                         performance.now() - start;
 
                     this.output.appendLine(
-                        `${language} -> ${result.theme.name} ${result.theme.variant} [custom] (${elapsed.toFixed(1)}ms, ${result.writes} writes)`
+                        `${language} -> ${applied.theme.name} ${applied.theme.variant} [custom] (${elapsed.toFixed(1)}ms, ${applied.writes} writes)`
                     );
                 }
 
                 return;
             }
 
+            if (this.applicator?.activeTheme || vscode.workspace.getConfiguration("workbench").get<string>("colorTheme") !== selection.label) {
+                withdraw = this.events.prepare(nativeIdentity(selection.label), "automatic", editor);
+            }
+
+            let restored = false;
+
             if (this.applicator?.activeTheme) {
-                await this.applicator.restore();
+                restored = await this.applicator.restore();
             }
 
             if (
@@ -319,6 +431,7 @@ export class ThemeController implements vscode.Disposable {
                 workbench.get<string>("colorTheme");
 
             if (current === selection.label) {
+                if (restored) this.announce(nativeIdentity(selection.label), editor);
                 return;
             }
 
@@ -338,11 +451,15 @@ export class ThemeController implements vscode.Disposable {
                 return;
             }
 
+            this.profileLabel = result.source === "profile" ? selection.label : undefined;
+
             await workbench.update(
                 "colorTheme",
                 selection.label,
                 target
             );
+
+            this.announce(nativeIdentity(selection.label), editor);
 
             if (!this.disposed) {
                 const elapsed =
@@ -353,8 +470,16 @@ export class ThemeController implements vscode.Disposable {
                 );
             }
         } finally {
+            withdraw();
             this.applyingTheme = false;
         }
+    }
+
+    private announce(identity: ReturnType<typeof nativeIdentity>, editor: vscode.TextEditor): void {
+        // A newer request for the same editor often resolves to this theme again and then has
+        // nothing to announce, so only a change of editor makes this one stale.
+        if (this.canSwitch() && vscode.window.activeTextEditor === editor) this.events.commit(identity, "automatic", editor);
+        else this.events.observe(identity);
     }
 
     private cancelTimer(): void {
@@ -377,6 +502,8 @@ export class ThemeController implements vscode.Disposable {
         this.cancelTimer();
         for (const subscription of this.ruleSubscriptions) subscription.dispose();
         this.invalidateConfiguration();
+        this.events.dispose();
+        this.decisionListener = () => {};
         this.output.dispose();
     }
 }

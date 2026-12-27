@@ -26,8 +26,19 @@ export class ChromaticStatusBar
         );
 
     public constructor(
-        private readonly applicator?: ThemeApplicator
+        private readonly applicator?: ThemeApplicator,
+        private readonly reason: () => string | undefined = () => undefined
     ) {}
+
+    /** Appends why the current theme was selected and links to the controls. */
+    private explain(text: string): vscode.MarkdownString {
+        const tooltip = new vscode.MarkdownString(undefined, true);
+        tooltip.appendText(text);
+        const reason = this.reason();
+        if (reason) tooltip.appendMarkdown("\n\n").appendText(reason);
+        tooltip.isTrusted = { enabledCommands: ["chromatic.explainTheme", "chromatic.openStudio"] };
+        return tooltip.appendMarkdown("\n\n[Why this theme?](command:chromatic.explainTheme) · [Open Studio](command:chromatic.openStudio)");
+    }
 
     public update(): void {
         const config = getConfiguration();
@@ -69,7 +80,7 @@ export class ChromaticStatusBar
 
             this.item.tooltip =
                 config.enabled
-                    ? "CHROMATIC · Automatic custom theme. Click to change language variant."
+                    ? this.explain("CHROMATIC · Automatic custom theme. Click to change language variant.")
                     : "CHROMATIC · Pinned custom theme. Click to change variant.";
 
             this.item.show();
@@ -135,7 +146,7 @@ export class ChromaticStatusBar
             : "chromatic.selectVariant";
 
         this.item.tooltip =
-            "CHROMATIC · Automatic theme switching";
+            this.explain("CHROMATIC · Automatic theme switching");
 
         this.item.show();
     }

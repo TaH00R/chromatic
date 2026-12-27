@@ -38,10 +38,13 @@ export interface ContrastEntry {
 import { isCollectionQuery, isAutomationKey } from "./workspace";
 import type { CollectionQuery, CollectionPage, ComparisonTarget, ComparisonEntry, AutomationKey, AutomationSection } from "./workspace";
 
+import { isAdaptiveRequest } from "./adaptive-messages";
+import type { AdaptiveRequest, AdaptiveResponse } from "./adaptive-messages";
 import { isBundledId } from "./catalog";
 import type { CatalogPage } from "./catalog";
 
 export type StudioRequest =
+    | AdaptiveRequest
     | ({ type: "collection"; requestId: number } & CollectionQuery)
     | { type: "compare"; requestId: number; slot: 0 | 1; target: ComparisonTarget }
     | { type: "editDraft"; options: PaletteOptions; variant: Variant }
@@ -109,11 +112,12 @@ export type StudioRequest =
     };
 
 export type StudioResponse =
+    | AdaptiveResponse
     | { type: "collection"; requestId: number; result: CollectionPage; previews: Record<string, Palette> }
     | { type: "collectionError"; requestId: number; message: string }
     | { type: "comparison"; requestId: number; slot: 0 | 1; entry: ComparisonEntry }
     | { type: "comparisonError"; requestId: number; slot: 0 | 1; message: string }
-    | { type: "workspace"; active: string; pinned: boolean; automatic: boolean; count: number; sections: AutomationSection[] }
+    | { type: "workspace"; active: string; pinned: boolean; automatic: boolean; adaptive: boolean; reason?: string; activeTheme?: { name: string; preview: Palette }; count: number; sections: AutomationSection[] }
     | { type: "catalog"; requestId: number; result: CatalogPage }
     | { type: "catalogError"; requestId: number; message: string }
     | {
@@ -292,6 +296,6 @@ export function isStudioRequest(
             return typeof value.enabled === "boolean";
 
         default:
-            return false;
+            return isAdaptiveRequest(value);
     }
 }

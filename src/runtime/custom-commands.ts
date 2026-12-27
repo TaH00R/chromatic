@@ -22,6 +22,7 @@ import type {
     ThemeController
 } from "./controller";
 
+import { customIdentity, nativeIdentity } from "./switch-events";
 import { isHexColor } from "../custom/validator";
 
 import {
@@ -245,15 +246,24 @@ export function applyCustomTheme(
         const wasSuspended =
             controller.isSuspended;
 
+        let withdraw = () => {};
+
         try {
             await pauseAutomaticSwitching(
                 controller
             );
 
-            return await applicator.apply(
+            withdraw = controller.events.prepare(customIdentity(theme, variant), "manual");
+
+            const result = await applicator.apply(
                 theme,
                 variant
             );
+
+            if (result.writes > 0) controller.events.commit(customIdentity(theme, variant), "manual");
+            else withdraw();
+
+            return result;
         } catch (error) {
             if (wasEnabled) {
                 try {
@@ -279,6 +289,7 @@ export function applyCustomTheme(
                 controller.resume();
             }
 
+            withdraw();
             throw error;
         }
     });
@@ -295,17 +306,24 @@ export function applyBundledTheme(
         const previousEnabled = config.inspect<boolean>("enabled")?.globalValue;
         const wasEnabled = getConfiguration().enabled;
         const wasSuspended = controller.isSuspended;
+        let withdraw = () => {};
         try {
             await pauseAutomaticSwitching(controller);
-            if (applicator.activeTheme) await applicator.restore();
+            withdraw = controller.events.prepare(nativeIdentity(label), "manual");
+            const previousCustom = applicator.activeTheme;
+            if (previousCustom) await applicator.restore();
             const workbench = vscode.workspace.getConfiguration("workbench");
+            const changed = Boolean(previousCustom) || workbench.get<string>("colorTheme") !== label;
             const target = workbench.inspect<string>("colorTheme")?.workspaceValue !== undefined
                 ? vscode.ConfigurationTarget.Workspace
                 : vscode.ConfigurationTarget.Global;
             await workbench.update("colorTheme", label, target);
             controller.setPinned(false);
             controller.resume();
+            if (changed) controller.events.commit(nativeIdentity(label), "manual");
+            else withdraw();
         } catch (error) {
+            withdraw();
             if (wasEnabled && !applicator.recoveryError) {
                 try {
                     await config.update("enabled", previousEnabled, vscode.ConfigurationTarget.Global);
@@ -334,6 +352,13 @@ export function restoreCustomTheme(
             await applicator.restore();
 
         controller.resume();
+
+        if (restored) {
+            controller.events.commit(
+                nativeIdentity(vscode.workspace.getConfiguration("workbench").get<string>("colorTheme", "")),
+                "manual"
+            );
+        }
 
         return restored;
     });

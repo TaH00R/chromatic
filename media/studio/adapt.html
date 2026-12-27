@@ -1,0 +1,78 @@
+<section id="profilesView" hidden>
+<div class="section-heading"><div><p class="eyebrow">AUTOMATION / ADAPT</p><h2>Adaptive profiles</h2><p class="muted">Let the project, branch, time or activity decide. The first matching profile wins; file rules and exclusions always come first.</p></div><button id="profileNew" class="button primary mutation-button">New profile</button></div>
+<div class="surface assignment-notice">
+<div class="field-heading"><div><h3>Adaptive switching</h3><p class="muted small">Off by default. Uses your profiles while automatic switching is on.</p></div><label class="switch"><input type="checkbox" id="adaptiveSwitch" aria-label="Adaptive switching" class="mutation-button"><span class="switch-track"></span></label></div>
+<p id="adaptiveStatus" class="automatic-status" role="status"></p>
+<button id="adaptiveAutomatic" class="button secondary mutation-button" hidden>Turn on automatic switching</button>
+</div>
+<form id="profileEditor" class="surface profile-editor" hidden aria-labelledby="profileEditorTitle">
+<h3 id="profileEditorTitle">New profile</h3>
+<div class="field"><label for="profileName">Name</label><input id="profileName" type="text" maxlength="100" autocomplete="off"></div>
+<label class="check"><input id="profileMatchAll" type="checkbox"> Match every file (no conditions)</label>
+<fieldset id="profileConditions"><legend>Conditions</legend>
+<p class="muted small">Every condition you fill in must match. Within one condition, any value is enough. Leave a field empty to ignore it.</p>
+<div class="profile-fields">
+<div class="field"><label for="profileLanguages">Languages</label><input id="profileLanguages" type="text" placeholder="python, rust" autocomplete="off" aria-describedby="profileLanguagesHint"><p id="profileLanguagesHint" class="muted small">Language IDs, separated by commas.</p></div>
+<div class="field"><label for="profileBranches">Git branches</label><input id="profileBranches" type="text" placeholder="main, release/*, feature/**" autocomplete="off" aria-describedby="profileBranchesHint"><p id="profileBranchesHint" class="muted small">* stays within a path segment, ** crosses /.</p></div>
+<div class="field"><label for="profileActivity">Activity</label><select id="profileActivity"><option value="">Any</option><option value="focused">Active</option><option value="inactive">Inactive</option></select></div>
+<div class="field"><label for="profileAppearance">Host appearance</label><select id="profileAppearance" aria-describedby="profileAppearanceHint"><option value="">Any</option><option value="light">Light</option><option value="dark">Dark</option><option value="highContrast">High contrast</option></select><p id="profileAppearanceHint" class="muted small">The last VS Code theme not applied by CHROMATIC, not your operating system setting.</p></div>
+</div>
+<div class="field"><span id="profileProjectsLabel" class="field-label">Projects</span><div id="profileProjects" class="check-list" role="group" aria-labelledby="profileProjectsLabel"></div></div>
+<div class="field"><span class="field-label">Schedule</span><div id="profileSchedules" class="schedule-list"></div><button id="scheduleAdd" type="button" class="button secondary">Add time window</button><p class="muted small">Local time. An end before the start continues into the next day; 00:00 to 00:00 means all day.</p></div>
+</fieldset>
+<fieldset><legend>Theme</legend>
+<div class="profile-fields">
+<div class="field"><label for="profileTheme">Use</label><select id="profileTheme"></select></div>
+<div class="field"><label for="profileVariant">Variant</label><select id="profileVariant"></select></div>
+</div>
+</fieldset>
+<p id="profileError" class="form-error" role="alert" hidden></p>
+<div class="library-toolbar"><button type="submit" id="profileSave" class="button primary mutation-button">Save profile</button><button type="button" id="profileCancel" class="button secondary">Cancel</button></div>
+</form>
+<p id="profileScope" class="muted small"></p>
+<div id="profileList" class="automation-sections"></div>
+<div class="profile-panels">
+<section class="surface"><div class="field-heading"><h3>Current context</h3><button id="contextRefresh" class="button secondary">Refresh</button></div><dl id="contextList" class="context-list"></dl><div class="field"><label for="idleMinutes">Inactive after (minutes)</label><input id="idleMinutes" type="number" min="1" max="240" class="mutation-button"></div></section>
+<section class="surface"><h3>Why this theme?</h3><div id="explanation" class="trace"></div></section>
+<form id="simulator" class="surface"><h3>Test your profiles</h3><p class="muted small">Predicts the result with your saved profiles. Nothing is applied or saved.</p>
+<div class="profile-fields">
+<div class="field"><label for="simLanguage">Language</label><input id="simLanguage" type="text" list="languageOptions" value="typescript" autocomplete="off"></div>
+<div class="field"><label for="simPath">File path</label><input id="simPath" type="text" value="src/index.ts" autocomplete="off"></div>
+<div class="field"><label for="simProject">Project</label><select id="simProject"></select></div>
+<div class="field"><label for="simBranch">Git branch</label><input id="simBranch" type="text" placeholder="Unknown" autocomplete="off"></div>
+<div class="field"><label for="simDay">Day</label><select id="simDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
+<div class="field"><label for="simTime">Time</label><input id="simTime" type="time" value="22:00"></div>
+<div class="field"><label for="simActivity">Activity</label><select id="simActivity"><option value="focused">Active</option><option value="inactive">Inactive</option><option value="">Unknown</option></select></div>
+<div class="field"><label for="simAppearance">Host appearance</label><select id="simAppearance"><option value="">Unknown</option><option value="light">Light</option><option value="dark">Dark</option><option value="highContrast">High contrast</option></select></div>
+</div>
+<button type="submit" class="button primary">Test</button><div id="simulation" class="trace" aria-live="polite"></div>
+</form>
+</div>
+<datalist id="languageOptions"></datalist>
+</section>
+<section id="motionView" hidden>
+<div class="section-heading"><div><p class="eyebrow">PERSONALIZE / MOTION</p><h2>Motion</h2><p class="muted">Themes always change instantly. Motion adds a brief effect afterwards.</p></div><button id="motionReset" class="button secondary mutation-button">Restore defaults</button></div>
+<div class="surface assignment-notice">
+<div class="field-heading"><div><h3>Theme motion</h3><p class="muted small">Off by default. Animates when CHROMATIC changes the theme.</p></div><label class="switch"><input type="checkbox" id="motionSwitch" aria-label="Theme motion" class="mutation-button"><span class="switch-track"></span></label></div>
+<p id="motionStatus" class="automatic-status" role="status"></p>
+<label class="check"><input id="motionUnknown" type="checkbox" class="mutation-button"> Animate the text editor even though CHROMATIC cannot read the system's reduced-motion preference</label>
+</div>
+<p id="motionLimits" class="motion-limits" role="note"><strong>What can animate:</strong> only the code in the text editor. VS Code does not let extensions animate the rest of the window, so the side bar, tabs, line numbers, status bar and the empty space below the last line always change at once.</p>
+<div class="motion-layout">
+<section class="surface motion-stage-panel">
+<div class="field-heading"><h3 id="motionPreviewTitle">Preview</h3><button id="motionReplay" class="button primary">Replay</button></div>
+<div class="profile-fields"><div class="field"><label for="motionSurface">Show as</label><select id="motionSurface"><option value="studio">Studio preview</option><option value="editor">Text editor effect</option></select></div><div class="field"><label for="motionBefore">Before</label><select id="motionBefore"></select></div><div class="field"><label for="motionBeforeVariant">Before variant</label><select id="motionBeforeVariant"><option>Mist</option><option selected>Dusk</option><option>Deep</option></select></div><div class="field"><label for="motionAfter">After</label><select id="motionAfter"></select></div><div class="field"><label for="motionAfterVariant">After variant</label><select id="motionAfterVariant"><option>Mist</option><option selected>Dusk</option><option>Deep</option></select></div></div>
+<div id="motionStage" class="stage" role="img" aria-label="Transition preview"></div>
+<p id="motionNote" class="muted small" role="status"></p>
+</section>
+<section class="surface controls">
+<div class="field"><div class="field-heading"><label for="motionDuration">Duration</label><output id="motionDurationValue" for="motionDuration"></output></div><input id="motionDuration" type="range" min="120" max="600" step="10" class="mutation-button"></div>
+<div class="field"><label for="motionIntensity">Editor style</label><select id="motionIntensity" class="mutation-button"><option value="full">Full reveal</option><option value="normal">Tint</option><option value="subtle">Subtle tint</option></select></div>
+<div class="field"><label for="motionInterval">Minimum time between effects (ms)</label><input id="motionInterval" type="number" min="0" max="10000" step="50" class="mutation-button"></div>
+<div class="field"><span id="motionTriggersLabel" class="field-label">Animate</span><div class="check-list" role="group" aria-labelledby="motionTriggersLabel"><label class="check"><input id="motionAutomatic" type="checkbox" class="mutation-button"> Automatic switches</label><label class="check"><input id="motionManual" type="checkbox" class="mutation-button"> Themes I apply</label></div></div>
+<label class="check"><input id="motionReduce" type="checkbox" class="mutation-button"> Always reduce motion</label>
+</section>
+</div>
+<div id="motionPresets" class="motion-presets" role="radiogroup" aria-label="Transition"></div>
+<section class="surface"><h3>What gets animated</h3><p class="muted small">In the text editor, a light tint moves behind your code for up to 600 ms, over at most 120 visible lines. VS Code does not let extensions animate the sidebar, title bar, terminal or syntax colours; those change instantly. Diff editors, notebooks and high-contrast themes are not animated.</p></section>
+</section>

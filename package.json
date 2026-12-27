@@ -1,8 +1,8 @@
 {
     "name": "chromatic-studio",
     "displayName": "CHROMATIC Studio",
-    "description": "Language-aware themes, file-specific switching, and a personal theme creation studio.",
-    "version": "1.1.0",
+    "description": "Language-aware themes that adapt to your project, branch and schedule, with optional motion and a personal theme creation studio.",
+    "version": "1.2.0",
     "publisher": "tah00r",
     "icon": "icon.png",
     "main": "./dist/extension.js",
@@ -34,7 +34,7 @@
         "benchmark:library:scaling": "tsx benchmarks/library.bench.ts --scaling",
         "preview:palette": "tsx scripts/preview-palette.ts",
         "export:theme": "tsx scripts/export-theme.ts",
-        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts tests/integration/custom-switching.test.ts tests/integration/release.test.ts --bundle --platform=node --format=cjs --external:vscode --external:mocha --external:./switching.test.js --external:./performance.test.js --external:./custom-switching.test.js --external:./release.test.js --outdir=dist/test",
+        "build:test": "esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts tests/integration/custom-switching.test.ts tests/integration/release.test.ts tests/integration/adaptive-switching.test.ts tests/integration/motion.test.ts tests/integration/motion-performance.test.ts --bundle --platform=node --format=cjs --external:vscode --alias:mocha=./tests/integration/mocha-globals.ts --outdir=dist/test",
         "test:integration": "npm run build && npm run build:test && tsx tests/integration/run.ts",
         "check": "npm run typecheck && npm run typecheck:test && npm test && npm run generate && npm run build",
         "check:full": "npm run check && npm run test:integration",
@@ -49,7 +49,9 @@
         "benchmark:transfer": "tsx benchmarks/transfer.bench.ts",
         "benchmark:file-rules:indexed": "tsx benchmarks/indexed-file-rules.bench.ts",
         "benchmark:clone": "tsx benchmarks/clone.bench.ts",
-        "benchmark:contrast": "tsx benchmarks/contrast.bench.ts"
+        "benchmark:contrast": "tsx benchmarks/contrast.bench.ts",
+        "benchmark:adaptive": "tsx benchmarks/adaptive.bench.ts",
+        "benchmark:motion": "node --expose-gc --import tsx benchmarks/motion.bench.ts"
     },
     "contributes": {
         "themes": [
@@ -786,6 +788,34 @@
             {
                 "command": "chromatic.excludeFile",
                 "title": "CHROMATIC: Exclude File Pattern"
+            },
+            {
+                "command": "chromatic.manageProfiles",
+                "title": "CHROMATIC: Manage Adaptive Profiles"
+            },
+            {
+                "command": "chromatic.toggleAdaptive",
+                "title": "CHROMATIC: Toggle Adaptive Switching"
+            },
+            {
+                "command": "chromatic.explainTheme",
+                "title": "CHROMATIC: Explain Active Theme"
+            },
+            {
+                "command": "chromatic.openMotion",
+                "title": "CHROMATIC: Open Motion Settings"
+            },
+            {
+                "command": "chromatic.selectTransition",
+                "title": "CHROMATIC: Select Theme Transition"
+            },
+            {
+                "command": "chromatic.previewTransition",
+                "title": "CHROMATIC: Preview Theme Transition"
+            },
+            {
+                "command": "chromatic.toggleMotion",
+                "title": "CHROMATIC: Toggle Theme Motion"
             }
         ],
         "keybindings": [
@@ -1043,6 +1073,347 @@
                         "maxLength": 512
                     },
                     "description": "Workspace-relative case-sensitive glob patterns excluded from switching."
+                },
+                "chromatic.adapt.enabled": {
+                    "type": "boolean",
+                    "default": false,
+                    "scope": "application",
+                    "description": "Let adaptive profiles choose themes from project, Git branch, time and activity. Requires automatic switching (chromatic.enabled)."
+                },
+                "chromatic.adapt.profiles": {
+                    "type": "array",
+                    "default": [],
+                    "scope": "window",
+                    "maxItems": 1000,
+                    "markdownDescription": "Adaptive profiles in priority order: the first enabled profile whose conditions all match is used. File rules and exclusions take precedence. A workspace value replaces the user value. Edit visually with **CHROMATIC: Manage Adaptive Profiles**.",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "id",
+                            "name",
+                            "enabled",
+                            "conditions",
+                            "action"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$",
+                                "description": "Unique, stable identifier."
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                            },
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "matchAll": {
+                                "type": "boolean",
+                                "description": "Match every file. Only valid without conditions."
+                            },
+                            "conditions": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "description": "All listed conditions must match; any value within one condition is enough.",
+                                "properties": {
+                                    "languages": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 512
+                                        },
+                                        "description": "Language IDs."
+                                    },
+                                    "projects": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 2048
+                                        },
+                                        "description": "Workspace folder URIs, or label:<name> for a folder's chromatic.adapt.projectLabel."
+                                    },
+                                    "branches": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 100,
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 512
+                                        },
+                                        "description": "Git branch globs. * stays within a path segment, ** crosses /."
+                                    },
+                                    "schedules": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "maxItems": 100,
+                                        "description": "Local time windows. An end before the start continues into the next day.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "days",
+                                                "startMinute",
+                                                "endMinute"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "days": {
+                                                    "type": "array",
+                                                    "minItems": 1,
+                                                    "maxItems": 7,
+                                                    "items": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "maximum": 6
+                                                    },
+                                                    "description": "Days on which the window starts, 0 = Sunday."
+                                                },
+                                                "startMinute": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 1439,
+                                                    "description": "Minute of the day, inclusive."
+                                                },
+                                                "endMinute": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 1440,
+                                                    "description": "Minute of the day, exclusive."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "activity": {
+                                        "type": "string",
+                                        "enum": [
+                                            "focused",
+                                            "inactive"
+                                        ]
+                                    },
+                                    "hostAppearance": {
+                                        "type": "string",
+                                        "enum": [
+                                            "light",
+                                            "dark",
+                                            "highContrast"
+                                        ],
+                                        "description": "Kind of the last VS Code theme not applied by CHROMATIC. This is not the operating system setting."
+                                    }
+                                }
+                            },
+                            "action": {
+                                "oneOf": [
+                                    {
+                                        "type": "object",
+                                        "required": [
+                                            "type",
+                                            "theme"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "type": {
+                                                "const": "theme"
+                                            },
+                                            "variant": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "Mist",
+                                                    "Dusk",
+                                                    "Deep"
+                                                ]
+                                            },
+                                            "theme": {
+                                                "oneOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "kind",
+                                                            "familyId"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "kind": {
+                                                                "const": "bundled"
+                                                            },
+                                                            "familyId": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "kind",
+                                                            "themeId"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "kind": {
+                                                                "const": "custom"
+                                                            },
+                                                            "themeId": {
+                                                                "type": "string",
+                                                                "pattern": "^custom-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "object",
+                                        "required": [
+                                            "type",
+                                            "variant"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "type": {
+                                                "const": "variant"
+                                            },
+                                            "variant": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "Mist",
+                                                    "Dusk",
+                                                    "Deep"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "chromatic.adapt.idleMinutes": {
+                    "type": "integer",
+                    "default": 15,
+                    "minimum": 1,
+                    "maximum": 240,
+                    "scope": "application",
+                    "description": "Minutes without editor activity before the inactive condition matches."
+                },
+                "chromatic.adapt.projectLabel": {
+                    "type": "string",
+                    "default": "",
+                    "maxLength": 100,
+                    "scope": "resource",
+                    "description": "Optional portable name for this folder. Adaptive profiles can match it as label:<name>."
+                },
+                "chromatic.motion.enabled": {
+                    "type": "boolean",
+                    "default": false,
+                    "scope": "application",
+                    "description": "Show a short transition when CHROMATIC changes the theme."
+                },
+                "chromatic.motion.preset": {
+                    "type": "string",
+                    "default": "fade",
+                    "enum": [
+                        "fade",
+                        "dissolve",
+                        "sweep",
+                        "reverse-sweep",
+                        "center-out",
+                        "converge",
+                        "cascade",
+                        "ripple",
+                        "prism",
+                        "aurora",
+                        "random"
+                    ],
+                    "enumDescriptions": [
+                        "The previous theme fades out evenly.",
+                        "Small groups of lines change one after another.",
+                        "Wipes from top to bottom.",
+                        "Wipes from bottom to top.",
+                        "Splits open from the middle.",
+                        "Closes in on the middle.",
+                        "Blocks of lines change in reading order.",
+                        "Spreads outward from the cursor.",
+                        "Wipes down behind three palette accents.",
+                        "A slow, wide wipe with a two-colour glow.",
+                        "A different transition each time."
+                    ],
+                    "scope": "application",
+                    "description": "Transition style."
+                },
+                "chromatic.motion.duration": {
+                    "type": "integer",
+                    "default": 240,
+                    "minimum": 120,
+                    "maximum": 600,
+                    "scope": "application",
+                    "description": "Requested transition length in milliseconds. 240 plays each preset at its designed length; other values scale it. The theme itself always changes immediately."
+                },
+                "chromatic.motion.intensity": {
+                    "type": "string",
+                    "default": "full",
+                    "enum": [
+                        "full",
+                        "normal",
+                        "subtle"
+                    ],
+                    "enumDescriptions": [
+                        "The previous theme covers the code and is wiped away, like a slide transition. Runs up to twice as long as a tint, at most 600 ms.",
+                        "A clearly visible accent tint moves over the new theme.",
+                        "A faint accent tint moves over the new theme."
+                    ],
+                    "scope": "application",
+                    "description": "How transitions look in the text editor. Only the code area can animate; the side bar, tabs and other parts of the window always change at once."
+                },
+                "chromatic.motion.triggers": {
+                    "type": "array",
+                    "default": [
+                        "automatic",
+                        "manual"
+                    ],
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "automatic",
+                            "manual"
+                        ]
+                    },
+                    "scope": "application",
+                    "description": "CHROMATIC theme changes that show a transition."
+                },
+                "chromatic.motion.reduceMotion": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": [
+                        "auto",
+                        "always"
+                    ],
+                    "enumDescriptions": [
+                        "Follow VS Code's workbench.reduceMotion setting.",
+                        "Never animate."
+                    ],
+                    "scope": "application",
+                    "description": "Reduced-motion policy."
+                },
+                "chromatic.motion.minimumInterval": {
+                    "type": "integer",
+                    "default": 400,
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "scope": "application",
+                    "description": "Minimum milliseconds between transitions. Theme changes in between are applied normally, without an effect."
+                },
+                "chromatic.motion.allowUnknownPreference": {
+                    "type": "boolean",
+                    "default": false,
+                    "scope": "application",
+                    "markdownDescription": "Extensions cannot read the operating system's reduced-motion preference. While `#workbench.reduceMotion#` is `auto`, editor transitions stay off unless you allow them here. Setting it to `off` also allows them; `on` always blocks them."
                 }
             }
         }
