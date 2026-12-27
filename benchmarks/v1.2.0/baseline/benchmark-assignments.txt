@@ -1,0 +1,48 @@
+npm notice run chromatic-studio@1.1.0 benchmark:assignments
+npm notice run tsx benchmarks/assignments.bench.ts
+========== CHROMATIC ASSIGNMENTS ==========
+
+Native resolution
+  Operations: 100000
+  Duration: 13.752 ms
+  Time/op: 0.138 us
+  Ops/sec: 7271465
+
+Custom resolution
+  Operations: 100000
+  Duration: 109.168 ms
+  Time/op: 1.092 us
+  Ops/sec: 916021
+
+Mixed language resolution
+  Operations: 100000
+  Duration: 74.463 ms
+  Time/op: 0.745 us
+  Ops/sec: 1342953
+
+Missing custom assignment fallback
+  Operations: 100000
+  Duration: 42.632 ms
+  Time/op: 0.426 us
+  Ops/sec: 2345633
+
+Cached theme compilation
+  Operations: 10000
+  Duration: 42.063 ms
+  Time/op: 4.206 us
+  Ops/sec: 237741
+
+Uncached theme compilation
+  Operations: 10000
+  Duration: 451.374 ms
+  Time/op: 45.137 us
+  Ops/sec: 22155
+
+Complete custom resolution and compilation
+  Operations: 10000
+  Duration: 49.980 ms
+  Time/op: 4.998 us
+  Ops/sec: 200081
+
+Cached variants: 3
+===========================================

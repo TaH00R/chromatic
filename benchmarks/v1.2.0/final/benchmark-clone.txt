@@ -1,0 +1,24 @@
+npm notice run chromatic-studio@1.2.0 benchmark:clone
+npm notice run tsx benchmarks/clone.bench.ts
+
+========== CHROMATIC CLONE BENCHMARK ==========
+┌─────────┬──────────────────────────────────────────┬────────────┬──────────────┬──────────────┬──────────────┐
+│ (index) │ name                                     │ iterations │ medianUs     │ minUs        │ maxUs        │
+├─────────┼──────────────────────────────────────────┼────────────┼──────────────┼──────────────┼──────────────┤
+│ 0       │ 'Saved theme structuredClone'            │ 50000      │ '3.0227'     │ '2.9897'     │ '3.0893'     │
+│ 1       │ 'Saved theme specialized copy'           │ 50000      │ '0.5625'     │ '0.5574'     │ '0.7086'     │
+│ 2       │ 'Editor state structuredClone'           │ 50000      │ '5.1671'     │ '4.9972'     │ '5.3417'     │
+│ 3       │ 'Editor state specialized copy'          │ 50000      │ '1.0836'     │ '1.0749'     │ '1.2031'     │
+│ 4       │ 'List 500 structuredClone'               │ 100        │ '1340.9908'  │ '1314.0455'  │ '1394.4837'  │
+│ 5       │ 'List 500 specialized copy'              │ 100        │ '388.6802'   │ '376.7210'   │ '412.1290'   │
+│ 6       │ 'Snapshot 500 structuredClone'           │ 100        │ '1305.0652'  │ '1300.6571'  │ '1343.7759'  │
+│ 7       │ 'Snapshot 500 specialized copy'          │ 100        │ '376.4417'   │ '372.7060'   │ '382.2397'   │
+│ 8       │ 'List 5000 structuredClone'              │ 15         │ '12889.6171' │ '12838.2101' │ '13033.2902' │
+│ 9       │ 'List 5000 specialized copy'             │ 15         │ '3945.6899'  │ '3787.9083'  │ '4510.9506'  │
+│ 10      │ 'Snapshot 5000 structuredClone'          │ 15         │ '13218.0981' │ '12879.6183' │ '16907.2088' │
+│ 11      │ 'Snapshot 5000 specialized copy'         │ 15         │ '3964.5210'  │ '3847.7968'  │ '4252.0678'  │
+│ 12      │ 'History commit Generic copier'          │ 20000      │ '13.1410'    │ '12.5062'    │ '13.2068'    │
+│ 13      │ 'History undo + redo Generic copier'     │ 20000      │ '0.0442'     │ '0.0273'     │ '0.0669'     │
+│ 14      │ 'History commit Specialized copier'      │ 20000      │ '4.1707'     │ '3.7729'     │ '4.3207'     │
+│ 15      │ 'History undo + redo Specialized copier' │ 20000      │ '0.0199'     │ '0.0160'     │ '0.0611'     │
+└─────────┴──────────────────────────────────────────┴────────────┴──────────────┴──────────────┴──────────────┘

@@ -1,0 +1,19 @@
+npm notice run chromatic-studio@1.2.0 benchmark:adaptive
+npm notice run tsx benchmarks/adaptive.bench.ts
+Adaptive resolution, microseconds per complete resolution (worst case: nothing matches)
+  language resolver only                     p50      0.24  p95      0.32  p99      1.20  mean      0.30
+  adaptive off                               p50      0.50  p95      0.60  p99      0.73  mean      0.58
+  0 profiles, same branch                    p50      0.54  p95      0.63  p99      0.78  mean      0.61
+  0 profiles, new branch every time          p50      0.47  p95      0.55  p99      0.66  mean      0.53
+  0 profiles, validate and index             p50      0.75  p95      0.96  p99      1.19  mean      0.90
+  10 profiles, same branch                   p50      0.80  p95      1.60  p99      2.67  mean      1.05
+  10 profiles, new branch every time         p50      0.90  p95      1.31  p99      2.43  mean      1.09
+  10 profiles, validate and index            p50      7.93  p95     16.25  p99     37.98  mean      9.24
+  100 profiles, same branch                  p50      2.36  p95      3.32  p99      6.71  mean      2.79
+  100 profiles, new branch every time        p50      3.56  p95      6.82  p99     10.75  mean      4.17
+  100 profiles, validate and index           p50     41.79  p95     56.79  p99    107.81  mean     45.58
+  1000 profiles, same branch                 p50     15.36  p95     24.76  p99     55.20  mean     18.57
+  1000 profiles, new branch every time       p50     25.32  p95     35.07  p99     76.44  mean     28.96
+  1000 profiles, validate and index          p50    408.93  p95    645.68  p99    866.01  mean    449.16
+Target 100 profiles p95 < 100 us: PASS (6.82 us)
+Target 1000 profiles p95 < 1000 us: PASS (35.07 us)

@@ -1,0 +1,30 @@
+npm notice run chromatic-studio@1.1.0 benchmark:applicator
+npm notice run tsx benchmarks/applicator.bench.ts
+========== CHROMATIC APPLICATOR ==========
+
+Switch custom palettes
+  Operations: 5000
+  Duration: 1718.560 ms
+  Time/op: 343.712 us
+  Ops/sec: 2909
+
+Switch custom variants
+  Operations: 5000
+  Duration: 1558.080 ms
+  Time/op: 311.616 us
+  Ops/sec: 3209
+
+Repeated unchanged application
+  Operations: 10000
+  Duration: 576.872 ms
+  Time/op: 57.687 us
+  Ops/sec: 17335
+
+Apply and restore cycle
+  Operations: 2000
+  Duration: 698.783 ms
+  Time/op: 349.392 us
+  Ops/sec: 2862
+
+Total backend writes: 47403
+==========================================

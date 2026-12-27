@@ -1,0 +1,67 @@
+npm notice run chromatic-studio@1.2.0 benchmark:editor
+npm notice run tsx benchmarks/editor.bench.ts
+========== CHROMATIC ADVANCED EDITOR ==========
+
+Individual colour edit
+  Operations: 20000
+  Duration: 22.704 ms
+  Time/op: 1.135 us
+  Ops/sec: 880897
+
+Toggle colour lock
+  Operations: 20000
+  Duration: 19.002 ms
+  Time/op: 0.950 us
+  Ops/sec: 1052541
+
+Measure complete palette contrast
+  Operations: 20000
+  Duration: 15.642 ms
+  Time/op: 0.782 us
+  Ops/sec: 1278594
+
+Contrast correction
+  Operations: 10000
+  Duration: 128.221 ms
+  Time/op: 12.822 us
+  Ops/sec: 77990
+
+Regenerate palette with three locked colours
+  Operations: 10000
+  Duration: 109.808 ms
+  Time/op: 10.981 us
+  Ops/sec: 91068
+
+Generate editor preview
+  Operations: 10000
+  Duration: 141.098 ms
+  Time/op: 14.110 us
+  Ops/sec: 70873
+
+Validate base and all three variants
+  Operations: 10000
+  Duration: 470.978 ms
+  Time/op: 47.098 us
+  Ops/sec: 21232
+
+History commit with colour edit
+  Operations: 20000
+  Duration: 74.101 ms
+  Time/op: 3.705 us
+  Ops/sec: 269903
+
+Undo and redo cycle
+  Operations: 20000
+  Duration: 0.656 ms
+  Time/op: 0.033 us
+  Ops/sec: 30494359
+
+Complete editing pipeline
+  Operations: 10000
+  Duration: 742.956 ms
+  Time/op: 74.296 us
+  Ops/sec: 13460
+
+Undo entries: 100
+Redo entries: 0
+===============================================

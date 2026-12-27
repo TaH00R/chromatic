@@ -1,0 +1,19 @@
+npm notice run chromatic-studio@1.2.0 build
+npm notice run esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js
+
+  dist/extension.js  398.6kb
+
+⚡ Done in 15ms
+npm notice run chromatic-studio@1.2.0 build:test
+npm notice run esbuild tests/integration/suite.ts tests/integration/switching.test.ts tests/integration/performance.test.ts tests/integration/custom-switching.test.ts tests/integration/release.test.ts tests/integration/adaptive-switching.test.ts tests/integration/motion.test.ts tests/integration/motion-performance.test.ts --bundle --platform=node --format=cjs --external:vscode --alias:mocha=./tests/integration/mocha-globals.ts --outdir=dist/test
+
+  dist/test/motion.test.js              214.7kb
+  dist/test/release.test.js             129.8kb
+  dist/test/motion-performance.test.js  120.4kb
+  dist/test/adaptive-switching.test.js   18.9kb
+  dist/test/switching.test.js            12.4kb
+  dist/test/custom-switching.test.js      7.5kb
+  dist/test/performance.test.js           5.8kb
+  dist/test/suite.js                      3.6kb
+
+⚡ Done in 28ms

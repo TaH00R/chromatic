@@ -1,0 +1,4 @@
+npm notice run chromatic-studio@1.2.0 typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+npm notice run chromatic-studio@1.2.0 typecheck:test
+npm notice run tsc --noEmit -p tsconfig.test.json

@@ -1,0 +1,7 @@
+Switch latency, v1.1.0 (old) and v1.2.0 (new), performance suite alone, alternating runs. P50 P95 at debounce 0, 40, 80, 150, 250 ms
+old 1 rc 0  99.19ms 131.07ms 104.62ms 116.84ms 153.98ms 171.20ms 230.90ms 244.71ms 341.93ms 355.40ms
+new 1 rc 0  109.53ms 150.98ms 113.98ms 125.54ms 162.49ms 175.05ms 216.73ms 225.12ms 324.68ms 329.47ms
+old 2 rc 0  86.43ms 133.62ms 107.21ms 119.50ms 159.33ms 181.06ms 233.09ms 240.45ms 343.20ms 355.40ms
+new 2 rc 0  67.67ms 108.13ms 95.05ms 107.37ms 141.88ms 154.80ms 217.91ms 227.34ms 326.58ms 334.63ms
+old 3 rc 0  98.24ms 164.15ms 109.70ms 122.45ms 156.26ms 174.39ms 235.10ms 245.31ms 345.22ms 356.86ms
+new 3 rc 0  95.48ms 137.71ms 102.79ms 120.23ms 153.46ms 171.70ms 231.80ms 246.02ms 324.75ms 347.53ms

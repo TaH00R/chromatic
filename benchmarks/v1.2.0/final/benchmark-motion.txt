@@ -1,0 +1,17 @@
+npm notice run chromatic-studio@1.2.0 benchmark:motion
+npm notice run node --expose-gc --import tsx benchmarks/motion.bench.ts
+One frame at 120 lines, planning and range grouping (us)
+  fade                                       p50      2.78  p95      6.25  p99     10.99  mean      3.83
+  dissolve                                   p50      3.62  p95      7.60  p99     15.20  mean      4.84
+  sweep                                      p50      2.98  p95      6.19  p99     12.03  mean      4.04
+  reverse-sweep                              p50      2.86  p95      4.57  p99      7.16  mean      3.31
+  center-out                                 p50      3.12  p95      4.42  p99      7.32  mean      3.37
+  converge                                   p50      3.26  p95      6.74  p99     10.68  mean      4.25
+  cascade                                    p50      3.12  p95      4.35  p99      7.98  mean      3.42
+  ripple                                     p50      3.18  p95      6.41  p99      8.57  mean      3.67
+  prism                                      p50      3.17  p95      4.00  p99      8.24  mean      3.54
+  aurora                                     p50      4.05  p95      4.92  p99      8.03  mean      4.16
+Colour preparation per transition (us)
+  prism, normal                              p50     20.44  p95     38.04  p99     71.03  mean     22.71
+Cancellation storm: 1,000 transitions, each replaced immediately
+  10.7 ms total; live decorations 0; pending timers 0; heap 267 KB

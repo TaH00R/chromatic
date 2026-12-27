@@ -1,0 +1,66 @@
+npm notice run chromatic-studio@1.2.0 benchmark:library
+npm notice run tsx benchmarks/library.bench.ts
+
+========== CHROMATIC LIBRARY ==========
+
+Create themes (growing library)
+  Operations: 500
+  Duration: 102.901 ms
+  Time/op: 0.205802 ms
+  Ops/sec: 4859
+
+Retrieve individual themes
+  Operations: 1000
+  Duration: 1.022 ms
+  Time/op: 0.001022 ms
+  Ops/sec: 978344
+
+Search 500 saved themes
+  Operations: 1000
+  Duration: 20.367 ms
+  Time/op: 0.020367 ms
+  Ops/sec: 49099
+
+List 500 saved themes
+  Operations: 1000
+  Duration: 300.790 ms
+  Time/op: 0.300790 ms
+  Ops/sec: 3325
+
+Update existing themes
+  Operations: 500
+  Duration: 163.780 ms
+  Time/op: 0.327560 ms
+  Ops/sec: 3053
+
+Stored themes: 500
+Serialized size: 294.35 KB
+
+========== BEFORE VS AFTER ==========
+┌─────────┬────────────┬─────────────┬────────────┬────────────┬───────────┐
+│ (index) │ Operation  │ Before (ms) │ After (ms) │ Speedup    │ Reduction │
+├─────────┼────────────┼─────────────┼────────────┼────────────┼───────────┤
+│ 0       │ 'Create'   │ '8.977100'  │ '0.205802' │ '43.62x'   │ '97.71%'  │
+│ 1       │ 'Retrieve' │ '9.332400'  │ '0.001022' │ '9130.30x' │ '99.99%'  │
+│ 2       │ 'Search'   │ '9.421200'  │ '0.020367' │ '462.57x'  │ '99.78%'  │
+│ 3       │ 'List'     │ '10.626300' │ '0.300790' │ '35.33x'   │ '97.17%'  │
+│ 4       │ 'Update'   │ '17.626900' │ '0.327560' │ '53.81x'   │ '98.14%'  │
+└─────────┴────────────┴─────────────┴────────────┴────────────┴───────────┘
+
+========== SCALING BENCHMARK ==========
+Completed benchmark for 10 themes
+Completed benchmark for 100 themes
+Completed benchmark for 500 themes
+Completed benchmark for 1000 themes
+Completed benchmark for 5000 themes
+┌─────────┬────────┬───────────┬──────────┬────────────┬─────────────┬───────────┬─────────────┬──────────────┐
+│ (index) │ Themes │ Init (ms) │ Get (us) │ Count (us) │ Search (ms) │ List (ms) │ Update (ms) │ Storage (KB) │
+├─────────┼────────┼───────────┼──────────┼────────────┼─────────────┼───────────┼─────────────┼──────────────┤
+│ 0       │ 10     │ '0.213'   │ '0.798'  │ '0.182'    │ '0.0015'    │ '0.0118'  │ '0.0291'    │ '5.90'       │
+│ 1       │ 100    │ '0.888'   │ '0.789'  │ '0.193'    │ '0.0042'    │ '0.0641'  │ '0.0809'    │ '58.88'      │
+│ 2       │ 500    │ '4.109'   │ '0.744'  │ '0.320'    │ '0.0279'    │ '0.3439'  │ '0.3108'    │ '294.74'     │
+│ 3       │ 1000   │ '8.811'   │ '0.711'  │ '0.679'    │ '0.0460'    │ '0.6245'  │ '0.6380'    │ '589.56'     │
+│ 4       │ 5000   │ '45.388'  │ '0.889'  │ '0.238'    │ '0.2700'    │ '4.4766'  │ '3.6485'    │ '2952.06'    │
+└─────────┴────────┴───────────┴──────────┴────────────┴─────────────┴───────────┴─────────────┴──────────────┘
+
+=======================================

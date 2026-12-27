@@ -1,0 +1,35 @@
+npm notice run chromatic-studio@1.1.0 benchmark
+npm notice run tsx benchmarks/engine.bench.ts
+========== CHROMATIC BENCHMARK ==========
+
+Lightness transformation
+  Iterations: 100,000
+  Duration: 7.462 ms
+  Time/op: 74.62 ns
+  Ops/sec: 13400910
+
+Chroma transformation
+  Iterations: 100,000
+  Duration: 73.260 ms
+  Time/op: 732.60 ns
+  Ops/sec: 1364997
+
+Contrast calculation
+  Iterations: 100,000
+  Duration: 2.879 ms
+  Time/op: 28.79 ns
+  Ops/sec: 34733390
+
+Theme resolution
+  Iterations: 1,000,000
+  Duration: 25.189 ms
+  Time/op: 25.19 ns
+  Ops/sec: 39700085
+
+Complete palette generation
+  Iterations: 100
+  Duration: 177.275 ms
+  Time/op: 1772751.43 ns
+  Ops/sec: 564
+
+=========================================

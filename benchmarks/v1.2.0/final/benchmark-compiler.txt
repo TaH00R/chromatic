@@ -1,0 +1,41 @@
+npm notice run chromatic-studio@1.2.0 benchmark:compiler
+npm notice run tsx benchmarks/compiler.bench.ts
+========== CHROMATIC COMPILER ==========
+
+Procedural palette generation
+  Iterations: 10000
+  Duration: 131.649 ms
+  Time/op: 13.16 us
+  Ops/sec: 75959
+
+Complete theme compilation
+  Iterations: 10000
+  Duration: 43.538 ms
+  Time/op: 4.35 us
+  Ops/sec: 229685
+
+Three-variant compilation
+  Iterations: 5000
+  Duration: 286.393 ms
+  Time/op: 57.28 us
+  Ops/sec: 17459
+
+Runtime customization generation
+  Iterations: 10000
+  Duration: 84.395 ms
+  Time/op: 8.44 us
+  Ops/sec: 118490
+
+Theme JSON serialization
+  Iterations: 10000
+  Duration: 111.465 ms
+  Time/op: 11.15 us
+  Ops/sec: 89714
+
+Complete seed-to-theme pipeline
+  Iterations: 5000
+  Duration: 85.169 ms
+  Time/op: 17.03 us
+  Ops/sec: 58707
+
+========================================

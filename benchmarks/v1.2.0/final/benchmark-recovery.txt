@@ -1,0 +1,9 @@
+npm notice run chromatic-studio@1.2.0 benchmark:recovery
+npm notice run tsx benchmarks/recovery.bench.ts
+CHROMATIC disk journal benchmark (synthetic settings backend)
+Cycles: 200; two transactions per cycle
+Mean: 0.320 ms/cycle
+P50: 0.306 ms; P95: 0.437 ms; P99: 0.529 ms
+Sample committed journal: 578 bytes
+RSS: 65.07 -> 71.88 MiB
+Heap used: 8.90 -> 9.63 MiB (not a leak test)

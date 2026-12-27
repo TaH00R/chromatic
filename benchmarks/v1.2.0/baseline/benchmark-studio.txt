@@ -1,0 +1,13 @@
+npm notice run chromatic-studio@1.1.0 benchmark:studio
+npm notice run tsx benchmarks/studio.bench.ts
+========== CHROMATIC STUDIO ==========
+Preview generations: 10000
+Valid previews: 10000/10000
+Duration: 572.193 ms
+Average: 0.0569 ms
+P50: 0.0416 ms
+P95: 0.1295 ms
+P99: 0.2641 ms
+Previews/sec: 17477
+Average message payload: 1747 bytes
+======================================

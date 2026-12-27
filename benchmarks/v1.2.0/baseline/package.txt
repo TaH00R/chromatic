@@ -1,0 +1,173 @@
+npm warn deprecated @secretlint/secretlint-rule-preset-recommend@10.2.2: Built into secretlint v14 and later. Remove this package; the rule id still works. https://github.com/secretlint/secretlint/blob/HEAD/docs/rules/preset-recommend.md
+npm notice run chromatic-studio@1.1.0 npx
+npm notice run 'vsce' --version
+4.1.1
+npm notice run chromatic-studio@1.1.0 package:vsix
+npm notice run npx @vscode/vsce package --no-dependencies
+npm notice run chromatic-studio@1.1.0 npx
+npm notice run 'vsce' package --no-dependencies
+Executing prepublish script 'npm run vscode:prepublish'...
+npm notice run chromatic-studio@1.1.0 vscode:prepublish
+npm notice run npm run generate && npm run build:release && tsx scripts/prepare-package.ts
+npm notice run chromatic-studio@1.1.0 generate
+npm notice run tsx src/generator.ts
+Generated: glacier-mist-color-theme.json
+Generated: glacier-dusk-color-theme.json
+Generated: glacier-deep-color-theme.json
+Generated: oxide-mist-color-theme.json
+Generated: oxide-dusk-color-theme.json
+Generated: oxide-deep-color-theme.json
+Generated: graphite-mist-color-theme.json
+Generated: graphite-dusk-color-theme.json
+Generated: graphite-deep-color-theme.json
+Generated: amethyst-mist-color-theme.json
+Generated: amethyst-dusk-color-theme.json
+Generated: amethyst-deep-color-theme.json
+Generated: solstice-mist-color-theme.json
+Generated: solstice-dusk-color-theme.json
+Generated: solstice-deep-color-theme.json
+Generated: sapphire-mist-color-theme.json
+Generated: sapphire-dusk-color-theme.json
+Generated: sapphire-deep-color-theme.json
+Generated: cirrus-mist-color-theme.json
+Generated: cirrus-dusk-color-theme.json
+Generated: cirrus-deep-color-theme.json
+Generated: ember-mist-color-theme.json
+Generated: ember-dusk-color-theme.json
+Generated: ember-deep-color-theme.json
+Generated: canopy-mist-color-theme.json
+Generated: canopy-dusk-color-theme.json
+Generated: canopy-deep-color-theme.json
+Generated: terracotta-mist-color-theme.json
+Generated: terracotta-dusk-color-theme.json
+Generated: terracotta-deep-color-theme.json
+Generated: wisteria-mist-color-theme.json
+Generated: wisteria-dusk-color-theme.json
+Generated: wisteria-deep-color-theme.json
+Generated: vellum-mist-color-theme.json
+Generated: vellum-dusk-color-theme.json
+Generated: vellum-deep-color-theme.json
+Generated: amber-mist-color-theme.json
+Generated: amber-dusk-color-theme.json
+Generated: amber-deep-color-theme.json
+Generated: copper-mist-color-theme.json
+Generated: copper-dusk-color-theme.json
+Generated: copper-deep-color-theme.json
+Generated: dune-mist-color-theme.json
+Generated: dune-dusk-color-theme.json
+Generated: dune-deep-color-theme.json
+Generated: lagoon-mist-color-theme.json
+Generated: lagoon-dusk-color-theme.json
+Generated: lagoon-deep-color-theme.json
+Generated: silver-mist-color-theme.json
+Generated: silver-dusk-color-theme.json
+Generated: silver-deep-color-theme.json
+Generated: sage-mist-color-theme.json
+Generated: sage-dusk-color-theme.json
+Generated: sage-deep-color-theme.json
+Generated: violet-mist-color-theme.json
+Generated: violet-dusk-color-theme.json
+Generated: violet-deep-color-theme.json
+Generated: orchid-mist-color-theme.json
+Generated: orchid-dusk-color-theme.json
+Generated: orchid-deep-color-theme.json
+Generated: coral-mist-color-theme.json
+Generated: coral-dusk-color-theme.json
+Generated: coral-deep-color-theme.json
+Generated: crimson-mist-color-theme.json
+Generated: crimson-dusk-color-theme.json
+Generated: crimson-deep-color-theme.json
+Generated: indigo-mist-color-theme.json
+Generated: indigo-dusk-color-theme.json
+Generated: indigo-deep-color-theme.json
+Generated: cobalt-mist-color-theme.json
+Generated: cobalt-dusk-color-theme.json
+Generated: cobalt-deep-color-theme.json
+Generated: aurum-mist-color-theme.json
+Generated: aurum-dusk-color-theme.json
+Generated: aurum-deep-color-theme.json
+Generated: amaranth-mist-color-theme.json
+Generated: amaranth-dusk-color-theme.json
+Generated: amaranth-deep-color-theme.json
+Generated: lilac-mist-color-theme.json
+Generated: lilac-dusk-color-theme.json
+Generated: lilac-deep-color-theme.json
+Generated: mint-mist-color-theme.json
+Generated: mint-dusk-color-theme.json
+Generated: mint-deep-color-theme.json
+Generated: azure-mist-color-theme.json
+Generated: azure-dusk-color-theme.json
+Generated: azure-deep-color-theme.json
+Generated: aquamarine-mist-color-theme.json
+Generated: aquamarine-dusk-color-theme.json
+Generated: aquamarine-deep-color-theme.json
+Generated: ocean-mist-color-theme.json
+Generated: ocean-dusk-color-theme.json
+Generated: ocean-deep-color-theme.json
+Generated: iris-mist-color-theme.json
+Generated: iris-dusk-color-theme.json
+Generated: iris-deep-color-theme.json
+Generated: slate-mist-color-theme.json
+Generated: slate-dusk-color-theme.json
+Generated: slate-deep-color-theme.json
+Generated: olive-mist-color-theme.json
+Generated: olive-dusk-color-theme.json
+Generated: olive-deep-color-theme.json
+Generated: ash-mist-color-theme.json
+Generated: ash-dusk-color-theme.json
+Generated: ash-deep-color-theme.json
+Generated: turquoise-mist-color-theme.json
+Generated: turquoise-dusk-color-theme.json
+Generated: turquoise-deep-color-theme.json
+Generated: frost-mist-color-theme.json
+Generated: frost-dusk-color-theme.json
+Generated: frost-deep-color-theme.json
+Generated: jade-mist-color-theme.json
+Generated: jade-dusk-color-theme.json
+Generated: jade-deep-color-theme.json
+Generated: salmon-mist-color-theme.json
+Generated: salmon-dusk-color-theme.json
+Generated: salmon-deep-color-theme.json
+Generated: rose-mist-color-theme.json
+Generated: rose-dusk-color-theme.json
+Generated: rose-deep-color-theme.json
+Generated: magenta-mist-color-theme.json
+Generated: magenta-dusk-color-theme.json
+Generated: magenta-deep-color-theme.json
+Generated: steel-mist-color-theme.json
+Generated: steel-dusk-color-theme.json
+Generated: steel-deep-color-theme.json
+
+========== CHROMATIC ==========
+Language families: 42
+Bundled themes: 126
+Custom host themes: 1
+Total themes: 127
+Core contrast checks: 1651/1651
+Manifest updated: Yes
+================================
+npm notice run chromatic-studio@1.1.0 build:release
+npm notice run esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js --minify --legal-comments=eof
+
+  dist/extension.js  178.0kb
+
+⚡ Done in 14ms
+ INFO  Files included in the VSIX:
+chromatic-studio-1.1.0.vsix
+├─ [Content_Types].xml 
+├─ extension.vsixmanifest 
+└─ extension/
+   ├─ CHROMATIC_V1.2.0_DEVELOPMENT.md [40.25 KB]
+   ├─ LICENSE.txt [1.04 KB]
+   ├─ THIRD_PARTY_NOTICES.txt [1.09 KB]
+   ├─ changelog.md 
+   ├─ icon.png [50.4 KB]
+   ├─ package.json [39.54 KB]
+   ├─ readme.md 
+   ├─ dist/ (1 file) [178.02 KB]
+   ├─ media/ (4 files) [104.71 KB]
+   └─ themes/ (127 files) [1.39 MB]
+
+=> Run vsce ls --tree to see all included files.
+
+ DONE  Packaged: ./chromatic-studio-1.1.0.vsix (141 files, 402.17 KB)

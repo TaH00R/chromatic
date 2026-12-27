@@ -1,6 +1,12 @@
-import Mocha from "mocha";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { getGroup, groups } from "./groups";
 
 export async function run(): Promise<void> {
+    // Not a literal, so the build's "mocha" alias does not apply here.
+    const specifier: string = process.env.CHROMATIC_MOCHA || "mocha";
+    const { default: Mocha } = await import(specifier) as { default: typeof import("mocha") };
+
     const mocha = new Mocha({
         ui: "bdd",
         color: true,
@@ -10,21 +16,17 @@ export async function run(): Promise<void> {
         forbidPending: true
     });
 
-    mocha.addFile(require.resolve("./switching.test.js"));
-    mocha.addFile(require.resolve("./performance.test.js"));
-    mocha.addFile(require.resolve("./custom-switching.test.js"));
-    mocha.addFile(require.resolve("./release.test.js"));
+    // A compiled suite that no group runs would silently never execute.
+    const registered = new Set(Object.values(groups).flatMap(group => group.suites.map(suite => suite.file)));
+    const orphans = readdirSync(__dirname).filter(file => file.endsWith(".test.js") && !registered.has(file));
+    if (orphans.length) throw new Error(`Suites not registered in groups.ts: ${orphans.join(", ")}`);
+
+    const { suites } = getGroup(process.env.CHROMATIC_GROUP ?? "");
+    for (const suite of suites) mocha.addFile(join(__dirname, suite.file));
 
     await mocha.loadFilesAsync();
 
-    const expected = [
-        ["CHROMATIC runtime", 30],
-        ["CHROMATIC runtime performance", 1],
-        ["CHROMATIC custom switching", 5],
-        ["CHROMATIC v1.1.0 runtime", 26]
-    ] as const;
-
-    for (const [title, minimum] of expected) {
+    for (const { title, minimum } of suites) {
         const suite = mocha.suite.suites.find(s => s.title === title);
         const count = suite?.total() ?? 0;
 

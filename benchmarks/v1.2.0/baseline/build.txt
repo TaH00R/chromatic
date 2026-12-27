@@ -1,0 +1,6 @@
+npm notice run chromatic-studio@1.1.0 build
+npm notice run esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js
+
+  dist/extension.js  317.9kb
+
+⚡ Done in 15ms

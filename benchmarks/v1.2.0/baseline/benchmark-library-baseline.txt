@@ -1,0 +1,50 @@
+npm notice run chromatic-studio@1.1.0 benchmark:library:baseline
+npm notice run tsx benchmarks/library.bench.ts --baseline
+
+========== CHROMATIC LIBRARY ==========
+
+Create themes (growing library)
+  Operations: 500
+  Duration: 99.241 ms
+  Time/op: 0.198481 ms
+  Ops/sec: 5038
+
+Retrieve individual themes
+  Operations: 1000
+  Duration: 1.130 ms
+  Time/op: 0.001130 ms
+  Ops/sec: 885100
+
+Search 500 saved themes
+  Operations: 1000
+  Duration: 20.494 ms
+  Time/op: 0.020494 ms
+  Ops/sec: 48794
+
+List 500 saved themes
+  Operations: 1000
+  Duration: 343.149 ms
+  Time/op: 0.343149 ms
+  Ops/sec: 2914
+
+Update existing themes
+  Operations: 500
+  Duration: 170.852 ms
+  Time/op: 0.341704 ms
+  Ops/sec: 2927
+
+Stored themes: 500
+Serialized size: 294.35 KB
+
+========== BEFORE VS AFTER ==========
+┌─────────┬────────────┬─────────────┬────────────┬────────────┬───────────┐
+│ (index) │ Operation  │ Before (ms) │ After (ms) │ Speedup    │ Reduction │
+├─────────┼────────────┼─────────────┼────────────┼────────────┼───────────┤
+│ 0       │ 'Create'   │ '8.977100'  │ '0.198481' │ '45.23x'   │ '97.79%'  │
+│ 1       │ 'Retrieve' │ '9.332400'  │ '0.001130' │ '8260.11x' │ '99.99%'  │
+│ 2       │ 'Search'   │ '9.421200'  │ '0.020494' │ '459.70x'  │ '99.78%'  │
+│ 3       │ 'List'     │ '10.626300' │ '0.343149' │ '30.97x'   │ '96.77%'  │
+│ 4       │ 'Update'   │ '17.626900' │ '0.341704' │ '51.59x'   │ '98.06%'  │
+└─────────┴────────────┴─────────────┴────────────┴────────────┴───────────┘
+
+=======================================
