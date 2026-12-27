@@ -2,12 +2,16 @@
 
 ## Layers
 
-- `src/palettes`: eleven canonical palettes and language identifiers.
+- `src/palettes`: 42 canonical palettes and language identifiers.
 - `src/core`: OKLCH colour operations, contrast rules, harmony generation, variant generation and VS Code theme compilation.
+- `src/core/adaptive`: profile schema validation, schedules and the profile index. Pure, without VS Code imports.
+- `src/core/motion`: transition catalog, frame planning and readable colours. Pure, without VS Code imports.
 - `src/custom`: validated, revisioned saved themes, a serialized in-memory index and VS Code Memento storage.
 - `src/runtime`: unified native/custom resolution, debounced switching, bounded compilation LRU, settings application, recovery journal and runtime ownership.
+- `src/runtime/context`: Git, activity and host-appearance signals, combined by the adaptive coordinator.
+- `src/runtime/motion`: plays transitions with text editor decorations.
 - `src/studio` and `media/studio`: typed webview protocols, preview rendering, saved-theme management, advanced editing and bounded snapshot history.
-- `src/generator.ts`: build-time generation of 33 bundled themes and one custom host contribution.
+- `src/generator.ts`: build-time generation of 126 bundled themes and one custom host contribution.
 
 ## Runtime invariants
 
@@ -18,6 +22,16 @@ The runtime obtains a machine-wide conservative ownership gate using an OS-bound
 The production applicator writes a versioned journal to extension storage. Global and workspace records use separate storage paths. The record includes original theme metadata and original scoped customizations, the last applied scopes, and pending exact before/after mutations. The temporary journal is flushed and renamed within its own directory. Journal preparation happens before settings writes; planned settings are checked before preparation, before each write and before commit. On restart a pending transaction rolls back matching writes in reverse order. Conflicts are retained until explicit resolution. An ambiguous external modification cannot be distinguished if it happens to equal the recorded after-value.
 
 The file journal is intentionally separate from the Memento library. No raw settings files are edited. The backend uses VS Code configuration APIs. External tools are not covered by CHROMATIC's ownership gate, and VS Code cannot perform atomic multi-key updates, so the recovery mechanism is conservative rather than a database-grade atomic transaction.
+
+## Adaptive resolution
+
+`resolveTarget` is the only place that decides a theme. Switching, "Why this theme?" and the simulator all call it. Its order is: exclusions and ignored languages, file rules, language eligibility, adaptive profiles, custom language assignment, language default. An unknown signal never matches. Signals are collected only while an enabled profile uses them, and schedules use one timer set for the next boundary (at most 15 minutes ahead, which also covers clock and daylight-saving changes).
+
+## Motion
+
+`ThemeController` and `ThemeApplicator` remain the only theme writers. `SwitchEvents` announces a change just before it is applied, then after it succeeds; nothing waits for a listener. For a full reveal, the motion coordinator paints the previous background over the visible lines on the first event, where it is invisible, and starts uncovering on the second. If the change never succeeds the cover is withdrawn, with a 1.5 second limit as a backstop. Effects use at most 8 decoration types, 120 lines, 20 updates per second and 600 ms.
+
+See `docs/decisions/0001-adapt-and-motion.md` for the reasoning.
 
 ## Performance
 
